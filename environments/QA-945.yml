@@ -1,5 +1,17 @@
 fileVersion: 1
 id: "945"
-mappingDefinitions: {}
+mappingDefinitions:
+  SOURCE_DATA:
+    database: SOURCE
+    schema: SRC
+  TARGET_ACC:
+    database: TARGET
+    schema: PUBLIC
+  TARGET_DB:
+    database: TARGET
+    schema: TARGET_QA
+  TARGET_DEV:
+    database: TARGET
+    schema: TARGET_DEV
 name: QA
 type: Environment
