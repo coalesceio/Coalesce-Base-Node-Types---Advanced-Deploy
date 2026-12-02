@@ -1,0 +1,6 @@
+excludeSelector: ""
+fileVersion: 1
+id: "121"
+includeSelector: "{ location: \"SOURCE_DATA\" name: \"SRC_CLAIMHISTORY\" } OR { location: \"TARGET_DB\" name: \"DIM_SRC_CLAIMHISTORY1\" }"
+name: Surrogate test
+type: Job
