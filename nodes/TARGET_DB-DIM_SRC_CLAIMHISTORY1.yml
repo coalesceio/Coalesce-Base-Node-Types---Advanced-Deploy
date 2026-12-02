@@ -20,8 +20,8 @@ operation:
         - {}
     excludeMergeToggle: false
     groupByAll: false
-    identityIncrement: "1"
-    identityStart: "1"
+    identityIncrement: "5"
+    identityStart: "200"
     insertStrategy: UNION ALL
     insertZeroKey: false
     insertZeroKeyAdvanced: false
@@ -80,6 +80,8 @@ operation:
         config: {}
         dataType: NUMBER(10,0)
         description: ""
+        isBusinessKey: true
+        isChangeTracking: false
         name: CLAIM_ID
         nullable: true
         sourceColumnReferences:
