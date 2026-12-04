@@ -105,13 +105,15 @@ does not permit copying or modification for any other purpose.
 		{% endfor %}
         {% endif %}
 {% elif desiredState.node.materializationType == 'table' or desiredState.node.materializationType == 'transient table'  %}
-     {% set surrogateKeyOverrideChanged =
-       currentState != undefined
-       and (
-          currentState.config.surrogateKeyOverride | default(false)
-          != desiredState.config.surrogateKeyOverride | default(false)
+       
+       {% set surrogateKeyOverrideChanged =
+          currentState != undefined and (
+          currentState.config.surrogateKey | default(false) != desiredState.config.surrogateKey | default(false)
+          or currentState.config.identityStart | default('1') != desiredState.config.identityStart | default('1')
+          or currentState.config.identityIncrement | default('1') != desiredState.config.identityIncrement | default('1')
         )
-     %}
+       %}
+
         {# Figure out cluster key #}
 
         {% set nsVariables = namespace(finalClusterKey="") %}
@@ -146,13 +148,19 @@ does not permit copying or modification for any other purpose.
             {% endif %}
         {% endif %}
 
-        {% if currentState != undefined and currentState.node.materializationType != desiredState.node.materializationType%}
+        {% if currentState != undefined and currentState.node.materializationType != desiredState.node.materializationType or surrogateKeyOverrideChanged%}
         
             {{ stage('Drop ' + ref_no_link(currentState.node.location.name, currentState.node.name)) }}
             {%- set materialization = dropMaterialization(currentState.node.materializationType) %}
             DROP {{ materialization }} {{ ref_no_link(currentState.node.location.name, currentState.node.name) }}
 
             {# CreateSQL for Table #}
+            {% if surrogateKeyOverrideChanged %}
+            {{ stage('Warning: Surrogate Key Configuration Changed', false) }}
+            -- WARNING: Changing the surrogate key configuration will recreate the Dimension table.
+            -- Existing data may be lost
+            select 1=0
+            {% endif %}
         
             {{ stage('Create Dimension ' + desiredState.node.materializationType ) }}
 			
