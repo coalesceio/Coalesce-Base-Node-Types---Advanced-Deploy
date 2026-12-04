@@ -160,6 +160,7 @@ does not permit copying or modification for any other purpose.
             {{ stage('Warning: Surrogate Key Configuration Changed', false) }}
             -- WARNING: Changing the surrogate key configuration will recreate the Dimension table.
             -- Existing data may be lost
+            select 1 = 0
             {% endif %}
         
             {{ stage('Create Dimension ' + desiredState.node.materializationType ) }}
