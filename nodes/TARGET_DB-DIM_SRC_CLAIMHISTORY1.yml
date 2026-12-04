@@ -20,8 +20,8 @@ operation:
         - {}
     excludeMergeToggle: false
     groupByAll: false
-    identityIncrement: "5"
-    identityStart: "200"
+    identityIncrement: "10"
+    identityStart: "500"
     insertStrategy: UNION ALL
     insertZeroKey: false
     insertZeroKeyAdvanced: false
@@ -43,6 +43,7 @@ operation:
         - {}
     primaryKeyName: ""
     selectDistinct: false
+    surrogateKeyOverride: true
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false
