@@ -3,10 +3,10 @@ id: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
 name: DIM_SRC_CLAIMHISTORY
 operation:
   config:
-    clusterKey: false
+    clusterKey: true
     clusterKeyConfig:
       items:
-        - {}
+        - columnName: null
     clusterKeyConfigExpressions:
       items:
         - {}
@@ -30,6 +30,7 @@ operation:
     insertZeroKeyStr: UNKNOWN
     insertZeroKeySurrogateKey: "0"
     insertZeroKeyTimestamp: "1900-01-01 00:00:00.000"
+    lastModifiedColumn: ""
     lastModifiedComparison: false
     orderby: false
     orderbycolumn:
@@ -80,6 +81,7 @@ operation:
         config: {}
         dataType: NUMBER(10,0)
         description: ""
+        isBusinessKey: true
         name: CLAIM_ID
         nullable: true
         sourceColumnReferences:
