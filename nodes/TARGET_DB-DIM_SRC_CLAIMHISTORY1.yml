@@ -21,7 +21,7 @@ operation:
     excludeMergeToggle: false
     groupByAll: false
     identityIncrement: "10"
-    identityStart: "500"
+    identityStart: "600"
     insertStrategy: UNION ALL
     insertZeroKey: false
     insertZeroKeyAdvanced: false
