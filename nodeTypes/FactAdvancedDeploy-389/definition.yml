@@ -279,6 +279,95 @@ metadata:
         isRequired: false
         enableIf: "{% if node.materializationType == 'view' %} false {% else %} true {% endif %}"
 
+    - groupName: Late Arriving Dimensions
+      enableIf: "{% if node.materializationType != 'view' %} true {% else %} false {% endif %}"
+      items:
+      - type: toggleButton
+        displayName: Insert Inferred Dimension Members
+        attributeName: inferredMembers
+        default: false
+        enableIf: "{% if node.materializationType != 'view' %} true {% else %} false {% endif %}"
+
+      - type: label
+        attributeName: l_inferred
+        displayName: "ℹ️ Before the fact is loaded, a placeholder (inferred) row is inserted into each listed dimension for every business key in this fact's source that is not yet in the dimension. Values for unmapped columns are copied from the dimension's zero key record."
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
+
+      - type: tabular
+        displayName: Inferred Member Mapping
+        attributeName: inferredMemberMapping
+        columns:
+
+        -  type: textBox
+           displayName: Dimension (LOCATION.NODE_NAME)
+           attributeName: dimension
+           isRequired: true
+
+        -  type: dropdownSelector
+           displayName: Role
+           attributeName: role
+           default: KEY
+           options:
+           - KEY
+           - ATTRIBUTE
+           - DEFAULT
+           - FILTER
+           isRequired: true
+
+        -  type: textBox
+           displayName: Dimension Column (not used for FILTER)
+           attributeName: dimColumn
+           isRequired: false
+
+        -  type: textBox
+           displayName: Fact Column / SQL Expression / Value
+           attributeName: expr
+           isRequired: false
+
+        isRequired: false
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
+
+      - type: textBox
+        displayName: Dimension Zero Key Surrogate Key Value
+        attributeName: inferredZeroKeyValue
+        default: "0"
+        isRequired: false
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
+
+      - type: textBox
+        displayName: Inferred Row Start Date (Timestamp Format YYYY-MM-DD HH24:MI:SS)
+        attributeName: inferredStartDate
+        default: "1900-01-01 00:00:00"
+        isRequired: false
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
+
+      - type: toggleButton
+        displayName: Populate Inferred Member Audit Columns
+        attributeName: inferredAuditColumns
+        default: true
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
+
+      - type: textBox
+        displayName: Inferred Member Flag Column
+        attributeName: inferredFlagColumn
+        default: INFERRED_MEMBER_FLAG
+        isRequired: false
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
+
+      - type: textBox
+        displayName: Inferred By Node Column
+        attributeName: inferredByColumn
+        default: INFERRED_BY_NODE
+        isRequired: false
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
+
+      - type: textBox
+        displayName: Inferred Created Date Column
+        attributeName: inferredDateColumn
+        default: INFERRED_CREATED_DATE
+        isRequired: false
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
+
     systemColumns:
     - displayName: SYSTEM_CREATE_DATE
       transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)

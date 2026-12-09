@@ -252,6 +252,7 @@ does not permit copying or modification for any other purpose.
                 postSQLTest         = true,
                 orderByTest         = true,
                 excludeMergeTest    = true,
+                inferredMembersTest = true,
                 metaDataChanged     = false,
                 joinDiff            = [],
                 transformDiff       = [],
@@ -266,6 +267,7 @@ does not permit copying or modification for any other purpose.
                 postSQLDiff         = [],
                 orderByDiff         = [],
                 excludeMergeDiff    = [],
+                inferredMembersDiff = [],
                 metaDataChanges     = [],
                 metadataUpdate      = 'Metadata Update'
             ) %}
@@ -551,6 +553,27 @@ does not permit copying or modification for any other purpose.
             {% endif %}
 
             {# =========================================================
+            Late Arriving Dimensions (Inferred Members) comparison
+            ========================================================= #}
+            {% set inferredConfigKeys = ['inferredMembers', 'inferredMemberMapping', 'inferredZeroKeyValue',
+                                         'inferredStartDate', 'inferredAuditColumns', 'inferredFlagColumn',
+                                         'inferredByColumn', 'inferredDateColumn'] %}
+            {% for key in inferredConfigKeys %}
+                {% if currentState.config[key] | default(none) != desiredState.config[key] | default(none) %}
+                    {% set nsMetaVariables.inferredMembersTest = false %}
+                    {% set _ = nsMetaVariables.inferredMembersDiff.append({
+                        "option": key,
+                        "is": safe_metadata(desiredState.config[key] | default(none)),
+                        "was": safe_metadata(currentState.config[key] | default(none))
+                    }) %}
+                {% endif %}
+            {% endfor %}
+
+            {% if nsMetaVariables.inferredMembersTest == false %}
+                {{ update_metadata("Inferred Members", nsMetaVariables.inferredMembersDiff, "Inferred Members") }}
+            {% endif %}
+
+            {# =========================================================
             Order By comparison (per column)
             ========================================================= #}
             {% if currentState.config.orderby | default(false) != desiredState.config.orderby %}
@@ -644,6 +667,7 @@ does not permit copying or modification for any other purpose.
             or nsMetaVariables.preSQLTest == false
             or nsMetaVariables.orderByTest == false
             or nsMetaVariables.excludeMergeTest == false
+            or nsMetaVariables.inferredMembersTest == false
             %}
                 {% set nsMetaVariables.metaDataChanged = true %}
 

@@ -54,6 +54,7 @@ Together, these node types ensure data is accurate, reusable, scalable, and alig
 | Load     | Group By All                     | ✅  | ✅   | ✅       | ✅   | ✅     | ✅     |
 | Load     | Order By                         | ✅  | ✅   | ✅       | ✅   | ✅     | ✅     |
 | Load     | Insert Zero Key Record           | ✅  | ⬜   | ⬜       | ⬜   | ⬜     | ⬜     |
+| Load     | Insert Inferred Dimension Members (Late Arriving Dimensions) | ⬜  | ✅   | ⬜       | ⬜   | ⬜     | ⬜     |
 | Load     | ASOF Join Options                | ⬜  | ⬜   | ⬜       | ✅   | ⬜     | ✅     |
 | Load     | Methods                          | MERGE<br/>INSERT/UPDATE | MERGE<br/>INSERT | MERGE |INSERT | MERGE<br/>INSERT |INSERT |
 | Load     | Run Execute                      | ⬜  | ⬜   | ⬜       | ⬜   | ⬜     | ✅     |
@@ -681,6 +682,7 @@ You can create the node as:
 | **Order By** | Toggle: True/False<br/>**True**: Sort column and sort order drop down are visible and are required to form order by clause. <br/>**False**: Sort options invisible |
 | **Pre-SQL**| SQL to execute before data insert operation |
 | **Post-SQL** | SQL to execute after data insert operation |
+| **Insert Inferred Dimension Members** | Toggle: True/False<br/>**True**: Before the fact is loaded, inserts a placeholder (inferred member) row into each configured dimension for business keys that are not in the dimension yet. See [Late Arriving Dimensions](#fact-advanced-deploy-late-arriving-dimensions).<br/>**False**: No inferred members are inserted |
 
 ##### Fact Advanced Deploy Transient Table
 
@@ -705,6 +707,7 @@ You can create the node as:
 | **Order By** | Toggle: True/False<br/>**True**: Sort column and sort order drop down are visible and are required to form order by clause. <br/>**False**: Sort options invisible |
 | **Pre-SQL**| SQL to execute before data insert operation |
 | **Post-SQL** | SQL to execute after data insert operation |
+| **Insert Inferred Dimension Members** | Toggle: True/False<br/>**True**: Before the fact is loaded, inserts a placeholder (inferred member) row into each configured dimension for business keys that are not in the dimension yet. See [Late Arriving Dimensions](#fact-advanced-deploy-late-arriving-dimensions).<br/>**False**: No inferred members are inserted |
 
 ##### Fact Advanced Deploy View
 
@@ -715,6 +718,68 @@ You can create the node as:
 | **Multi Source** | Toggle: True/False<br/>Implementation of SQL UNIONs<br/>**True**: Combine multiple sources in a single node<br/>True Options:<br/>- **UNION**: Combines with duplicate elimination<br/>- **UNION ALL**: Combines without duplicate elimination<br/>- **INSERT**: Individual insert for each source<br/>**False**: Single source node or multiple sources combined using a join. |
 | **Distinct** | Toggle: True/False<br/>**True**: Group by All is invisible. DISTINCT data is chosen for processing.<br/>**False**: Group by All is visible. |
 | **Group by All** | Toggle: True/False<br/>**True**: DISTINCT is invisible, data grouped by all columns<br/>**False**: DISTINCT is visible |
+
+### Fact Advanced Deploy Late Arriving Dimensions
+
+A fact row can reference a business key (for example a plan item) before the dimension load has delivered that key. The **Insert Zero Key Record** option of the Dimension node maps such rows to a single *Unknown* member, so the fact never links to the right dimension row.
+
+When **Insert Inferred Dimension Members** is enabled, the Fact node applies the Kimball *inferred member* pattern: before the fact is loaded, it inserts one placeholder row per missing business key into each configured dimension. The placeholder carries the **real business key**, so the fact's surrogate key lookup succeeds and the fact row links to its own dimension row. That row is completed when the dimension load delivers the full record.
+
+One stage, **Insert Inferred Members: &lt;DIMENSION&gt;**, runs per dimension, after **Pre-SQL** and before the fact is merged or inserted.
+
+#### Late Arriving Dimensions Options
+
+| **Setting** | **Description** |
+|---------|-------------|
+| **Insert Inferred Dimension Members** | Toggle: True/False. Enables the options below |
+| **Inferred Member Mapping** | One row per dimension column, grouped by dimension. See below |
+| **Dimension Zero Key Surrogate Key Value** | Surrogate key value of the dimension zero key record. Default **0** |
+| **Inferred Row Start Date** | Value for `SYSTEM_START_DATE` of the inferred row, so that point-in-time (Type 2) lookups match facts dated before the row was created. Default **1900-01-01 00:00:00** |
+| **Populate Inferred Member Audit Columns** | Toggle: True/False. When true the three columns below must exist in every configured dimension |
+| **Inferred Member Flag Column** | Set to `TRUE` (BOOLEAN column) or `'Y'` (other types) on inferred rows. Default **INFERRED_MEMBER_FLAG** |
+| **Inferred By Node Column** | Name of the fact node that inserted the row. Default **INFERRED_BY_NODE** |
+| **Inferred Created Date Column** | Timestamp when the row was inserted. Default **INFERRED_CREATED_DATE** |
+
+**Inferred Member Mapping** columns:
+
+| **Column** | **Description** |
+|---------|-------------|
+| **Dimension** | `LOCATION.NODE_NAME` of the dimension, for example `CURATED_DEFAULT.DIM_PLAN_ITEM` |
+| **Role** | **KEY**: business key column of the dimension. Used to find missing keys and inserted. At least one per dimension. It may be a subset of the dimension's business key (partial key): the remaining key columns take the zero key values, and the row is expected to stay inferred.<br/>**ATTRIBUTE**: inserted from the fact source, not used to find missing keys.<br/>**DEFAULT**: SQL expression or literal inserted as-is, for example `'9999-12-31'`. Overrides the zero key value for that column.<br/>**FILTER**: extra predicate applied to the fact source for this dimension only, for example `"SRC_TABLE"."ASSET_ID" <> 'N/A'` |
+| **Dimension Column** | Column of the dimension. Not used for FILTER |
+| **Fact Column / SQL Expression / Value** | For KEY and ATTRIBUTE: the name of a fact column (its source transform is used) or any SQL expression valid in the fact's join. For DEFAULT: the value. For FILTER: the predicate |
+
+**How the placeholder row is built**
+
+* Missing keys are read from the fact's own sources (the FROM / JOIN / WHERE of each source, combined with UNION ALL for multi source nodes) with the FILTER rows applied. Rows with a NULL key are ignored, as they belong to the zero key record. Each key is inserted once.
+* A key is missing when no row of the dimension (any version) has that key.
+* Columns not mapped above are copied from the dimension's **zero key record**, so default values are defined once on the dimension with **Insert Zero Key Record** and **Custom Zero Key Values**, and are shared by every fact.
+* Dimension Advanced Deploy system columns, when present, are set to `SYSTEM_VERSION = 1`, `SYSTEM_CURRENT_FLAG = 'Y'`, `SYSTEM_START_DATE` = **Inferred Row Start Date**, `SYSTEM_END_DATE = 2999-12-31` and the current timestamp for the create and update dates.
+* The dimension's column list and identity surrogate key are read from `INFORMATION_SCHEMA` at run time, so columns added to the dimension need no change in the fact.
+
+**Example**
+
+| Dimension | Role | Dimension Column | Fact Column / SQL Expression / Value |
+|---|---|---|---|
+| CURATED_DEFAULT.DIM_PLAN | KEY | PLAN_ID | PLAN_ID |
+| CURATED_DEFAULT.DIM_PLAN | DEFAULT | PLAN_DELETED_DATE | '9999-12-31' |
+| CURATED_DEFAULT.DIM_PLAN_ITEM | KEY | PLAN_ID | PLAN_ID |
+| CURATED_DEFAULT.DIM_PLAN_ITEM | KEY | PLAN_ITEM_ID | PLAN_ITEM_ID |
+| CURATED_DEFAULT.DIM_PLAN_ITEM | ATTRIBUTE | PLAN_PLANT_CODE | PLAN_PLANT_CODE |
+
+**Requirements**
+
+* Snowflake. The stage runs as a Snowflake Scripting block.
+* Every configured dimension must have exactly one IDENTITY surrogate key column (Dimension Advanced Deploy) and exactly one zero key record (**Insert Zero Key Record** enabled).
+* The KEY, ATTRIBUTE and DEFAULT columns and, if enabled, the audit columns must exist in the dimension.
+* The dimension must be loaded before the fact (normally the case when the fact looks up the dimension's surrogate key).
+* Run facts that infer into the same dimension one after another, not in parallel, so that the same key is not inserted twice.
+
+If one of these is not met, the stage fails with an error that names the dimension and the problem.
+
+> 📘 **Dimension side**
+>
+> Kimball expects the dimension load to overwrite an inferred row in place (same surrogate key, no new Type 2 version) when the real record arrives, and to never delete inferred rows. Until the Dimension node supports this, use a dimension without **Truncate Before** and without a hard or soft delete strategy.
 
 ### Fact Advanced Deploy Joins
 

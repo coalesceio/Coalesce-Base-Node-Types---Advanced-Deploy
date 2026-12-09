@@ -8,6 +8,322 @@ does not permit copying or modification for any other purpose.
 {# == Node Type Name           : Fact Advance Deploy == #}
 {# == Node Type Description    : This node loads data into  fact table using config options distinct,groupby all,order by ,multi-source  == #}
 
+{#-- =====================================================================================
+     Late arriving dimensions (Kimball inferred members)
+
+     For every dimension listed in config.inferredMemberMapping, one stage is generated
+     that inserts a placeholder row for each business key found in this fact's source
+     (its own FROM / JOIN / WHERE) that does not exist in the dimension yet.
+
+     Mapping roles (one tabular row per column, grouped by dimension):
+       KEY       - dimension business key column; used for the lookup and inserted.
+                   May be a subset of the dimension's business key (partial keys).
+       ATTRIBUTE - inserted from the fact source, not used for the lookup.
+       DEFAULT   - SQL expression/literal inserted as-is (overrides the zero key value).
+       FILTER    - extra predicate applied to the fact source for this dimension.
+
+     The expression of KEY / ATTRIBUTE rows may be the name of a fact column (its
+     source transform is used) or any SQL expression valid in the fact's join.
+
+     Unmapped dimension columns are copied from the dimension's zero key record, so
+     placeholder default values are defined once on the dimension. The dimension's
+     column list and identity (surrogate key) column are read at run time from
+     INFORMATION_SCHEMA, so adding columns to the dimension needs no fact change.
+     ===================================================================================== --#}
+
+{#-- Escape a value for use inside a single quoted Snowflake string literal --#}
+{%- macro inferred_sql_str(value) -%}
+    {{- (value | string) | replace('\\', '\\\\') | replace("'", "''") -}}
+{%- endmacro -%}
+
+{#-- A Snowflake string literal holding value unchanged: dollar quoted, so quotes and any
+     Jinja text in joins / expressions are kept as-is; single quoted only if value has $$ --#}
+{%- macro inferred_sql_literal(value) -%}
+    {%- if '$$' in (value | string) -%}
+        '{{- inferred_sql_str(value) -}}'
+    {%- else -%}
+        $${{- value | string -}}$$
+    {%- endif -%}
+{%- endmacro -%}
+
+{#-- Resolve a KEY / ATTRIBUTE expression for one source: fact column name -> its transform --#}
+{%- macro inferred_source_expr(source, expr) -%}
+    {%- set fact_col = source.columns | selectattr('name', 'in', [expr, expr | upper]) | first -%}
+    {%- if fact_col is defined and fact_col -%}
+        {%- set transform = get_source_transform(fact_col) | trim -%}
+        {{- transform if transform else 'NULL' -}}
+    {%- else -%}
+        {{- expr -}}
+    {%- endif -%}
+{%- endmacro -%}
+
+{%- macro inferred_member_stages() -%}
+
+    {%- set items = config.inferredMemberMapping.get('items', []) if config.inferredMemberMapping else [] -%}
+    {%- set zero_key_value = (config.inferredZeroKeyValue | default('0', true) | string | trim) or '0' -%}
+    {%- set start_date = (config.inferredStartDate | default('1900-01-01 00:00:00', true) | string | trim) or '1900-01-01 00:00:00' -%}
+    {%- set use_audit = config.inferredAuditColumns | default(true) -%}
+    {%- set flag_col = (config.inferredFlagColumn | default('INFERRED_MEMBER_FLAG', true) | string | trim | upper) if use_audit else '' -%}
+    {%- set by_col = (config.inferredByColumn | default('INFERRED_BY_NODE', true) | string | trim | upper) if use_audit else '' -%}
+    {%- set date_col = (config.inferredDateColumn | default('INFERRED_CREATED_DATE', true) | string | trim | upper) if use_audit else '' -%}
+
+    {#-- Distinct dimensions in the order they were entered, and configuration errors --#}
+    {%- set ns = namespace(dims=[], errors=[]) -%}
+    {%- for it in items -%}
+        {%- set dim = it.dimension | default('', true) | string | trim -%}
+        {%- set role = it.role | default('KEY', true) | string | trim | upper -%}
+        {%- set dcol = it.dimColumn | default('', true) | string | trim -%}
+        {%- set expr = it.expr | default('', true) | string | trim -%}
+        {%- if not dim -%}
+            {%- set ns.errors = ns.errors + ['Row ' ~ loop.index ~ ': Dimension is empty'] -%}
+        {%- elif dim.split('.') | length != 2 -%}
+            {%- set ns.errors = ns.errors + ['Row ' ~ loop.index ~ ': Dimension must be LOCATION.NODE_NAME (' ~ dim ~ ')'] -%}
+        {%- elif dim not in ns.dims -%}
+            {%- set ns.dims = ns.dims + [dim] -%}
+        {%- endif -%}
+        {%- if role != 'FILTER' and not dcol -%}
+            {%- set ns.errors = ns.errors + ['Row ' ~ loop.index ~ ': Dimension Column is required for role ' ~ role] -%}
+        {%- endif -%}
+        {%- if role in ['KEY', 'ATTRIBUTE', 'DEFAULT'] and not expr -%}
+            {%- set ns.errors = ns.errors + ['Row ' ~ loop.index ~ ': Expression is required for role ' ~ role] -%}
+        {%- endif -%}
+    {%- endfor -%}
+    {%- for dim in ns.dims -%}
+        {%- set k = namespace(count=0) -%}
+        {%- for it in items -%}
+            {%- if (it.dimension | default('', true) | string | trim) == dim
+                  and (it.role | default('KEY', true) | string | trim | upper) == 'KEY' -%}
+                {%- set k.count = k.count + 1 -%}
+            {%- endif -%}
+        {%- endfor -%}
+        {%- if k.count == 0 -%}
+            {%- set ns.errors = ns.errors + [dim ~ ': at least one KEY row is required'] -%}
+        {%- endif -%}
+    {%- endfor -%}
+
+    {%- if ns.errors | length > 0 %}
+
+        {{ stage('Inferred Members: Configuration Error') }}
+        DECLARE
+            config_error EXCEPTION (-20101, 'Inferred Member Mapping is invalid. {{ inferred_sql_str(ns.errors | join('; ')) }}');
+        BEGIN
+            RAISE config_error;
+        END;
+
+    {%- else %}
+
+    {%- for dim in ns.dims %}
+
+        {%- set dim_loc = dim.split('.')[0] -%}
+        {%- set dim_node = dim.split('.')[1] -%}
+        {%- set dim_ref = ref_no_link(dim_loc, dim_node) | string | trim -%}
+        {%- set ref_parts = dim_ref.split('.') -%}
+        {%- set dim_db = ref_parts[0] -%}
+        {%- set dim_schema = ref_parts[1] | replace('"', '') -%}
+        {%- set dim_table = ref_parts[2] | replace('"', '') -%}
+
+        {#-- Collect this dimension's mapping rows --#}
+        {%- set m = namespace(keys=[], attrs=[], defaults=[], filters=[]) -%}
+        {%- for it in items if (it.dimension | default('', true) | string | trim) == dim -%}
+            {%- set role = it.role | default('KEY', true) | string | trim | upper -%}
+            {%- set row = {'col': it.dimColumn | default('', true) | string | trim | upper,
+                           'expr': it.expr | default('', true) | string | trim} -%}
+            {%- if role == 'KEY' -%}
+                {%- set m.keys = m.keys + [row] -%}
+            {%- elif role == 'ATTRIBUTE' -%}
+                {%- set m.attrs = m.attrs + [row] -%}
+            {%- elif role == 'DEFAULT' -%}
+                {%- set m.defaults = m.defaults + [row] -%}
+            {%- elif role == 'FILTER' and row.expr -%}
+                {%- set m.filters = m.filters + [row.expr] -%}
+            {%- endif -%}
+        {%- endfor -%}
+
+        {#-- Column -> SQL expression (as a SQL string producing the expression text).
+             First match wins, so user mappings take precedence over system / audit values. --#}
+        {%- set c = namespace(cases=[], required=[]) -%}
+        {%- for k in m.keys -%}
+            {%- set c.cases = c.cases + [(k.col, "'SRC.\"LAD_K" ~ loop.index ~ "\"'")] -%}
+        {%- endfor -%}
+        {%- for a in m.attrs -%}
+            {%- set c.cases = c.cases + [(a.col, "'SRC.\"LAD_A" ~ loop.index ~ "\"'")] -%}
+        {%- endfor -%}
+        {%- for d in m.defaults -%}
+            {%- set c.cases = c.cases + [(d.col, inferred_sql_literal(d.expr))] -%}
+        {%- endfor -%}
+        {%- if flag_col -%}
+            {%- set c.cases = c.cases + [(flag_col, "IFF(C.DATA_TYPE = 'BOOLEAN', 'TRUE', '''Y''')")] -%}
+        {%- endif -%}
+        {%- if by_col -%}
+            {%- set c.cases = c.cases + [(by_col, "'''" ~ inferred_sql_str(inferred_sql_str(node.name)) ~ "'''")] -%}
+        {%- endif -%}
+        {%- if date_col -%}
+            {%- set c.cases = c.cases + [(date_col, "'CAST(CURRENT_TIMESTAMP AS TIMESTAMP)'")] -%}
+        {%- endif -%}
+        {#-- Dimension Advanced Deploy system columns (applied only when present in the dimension) --#}
+        {%- set c.cases = c.cases + [
+                ('SYSTEM_VERSION',      "'1'"),
+                ('SYSTEM_CURRENT_FLAG', "'''Y'''"),
+                ('SYSTEM_START_DATE',   "'CAST(''" ~ inferred_sql_str(inferred_sql_str(start_date)) ~ "'' AS TIMESTAMP)'"),
+                ('SYSTEM_END_DATE',     "'CAST(''2999-12-31 00:00:00'' AS TIMESTAMP)'"),
+                ('SYSTEM_CREATE_DATE',  "'CAST(CURRENT_TIMESTAMP AS TIMESTAMP)'"),
+                ('SYSTEM_UPDATE_DATE',  "'CAST(CURRENT_TIMESTAMP AS TIMESTAMP)'")
+            ] -%}
+
+        {#-- Columns that must exist in the dimension --#}
+        {%- for r in m.keys + m.attrs + m.defaults -%}
+            {%- if r.col not in c.required -%}{%- set c.required = c.required + [r.col] -%}{%- endif -%}
+        {%- endfor -%}
+        {%- for a in [flag_col, by_col, date_col] if a -%}
+            {%- if a not in c.required -%}{%- set c.required = c.required + [a] -%}{%- endif -%}
+        {%- endfor -%}
+
+        {#-- Distinct keys (and attributes) missing from the dimension, from every fact source --#}
+        {%- set src_sql -%}
+            SELECT
+            {%- for k in m.keys %}
+                "LAD_K{{ loop.index }}"{{ ',' if not loop.last or m.attrs }}
+            {%- endfor %}
+            {%- for a in m.attrs %}
+                "LAD_A{{ loop.index }}"{{ ',' if not loop.last }}
+            {%- endfor %}
+            FROM (
+            {%- for source in sources %}
+                (SELECT
+                {%- for k in m.keys %}
+                    {{ inferred_source_expr(source, k.expr) }} AS "LAD_K{{ loop.index }}"{{ ',' if not loop.last or m.attrs }}
+                {%- endfor %}
+                {%- for a in m.attrs %}
+                    {{ inferred_source_expr(source, a.expr) }} AS "LAD_A{{ loop.index }}"{{ ',' if not loop.last }}
+                {%- endfor %}
+                {{ get_clause(source.join, 'from') }}
+                WHERE
+                {%- for k in m.keys %}
+                    {{ 'AND ' if not loop.first }}({{ inferred_source_expr(source, k.expr) }}) IS NOT NULL
+                {%- endfor %}
+                {%- for f in m.filters %}
+                    AND ({{ f }})
+                {%- endfor %}
+                {{ get_clause(source.join) }})
+                {%- if not loop.last %}
+                UNION ALL
+                {%- endif %}
+            {%- endfor %}
+            )
+            QUALIFY ROW_NUMBER() OVER (
+                PARTITION BY {% for k in m.keys %}"LAD_K{{ loop.index }}"{{ ', ' if not loop.last }}{% endfor %}
+                ORDER BY {% if m.attrs %}{% for a in m.attrs %}"LAD_A{{ loop.index }}"{{ ', ' if not loop.last }}{% endfor %}{% else %}{% for k in m.keys %}"LAD_K{{ loop.index }}"{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+            ) = 1
+        {%- endset -%}
+
+        {%- set not_exists_sql -%}
+            NOT EXISTS (
+                SELECT 1
+                FROM {{ dim_ref }} "D"
+                WHERE
+                {%- for k in m.keys %}
+                    {{ 'AND ' if not loop.first }}"D"."{{ k.col }}" = "SRC"."LAD_K{{ loop.index }}"
+                {%- endfor %}
+            )
+        {%- endset %}
+
+        {{ stage('Insert Inferred Members: ' ~ dim_node) }}
+        DECLARE
+            col_list   STRING;
+            sel_list   STRING;
+            sk_col     STRING;
+            sk_cnt     INTEGER DEFAULT 0;
+            found_cnt  INTEGER DEFAULT 0;
+            zk_cnt     INTEGER DEFAULT 0;
+            ins_cnt    INTEGER DEFAULT 0;
+            zk_sql     STRING;
+            ins_sql    STRING;
+            rs         RESULTSET;
+            dimension_not_found EXCEPTION (-20102, 'Inferred members: dimension {{ inferred_sql_str(dim_ref) }} was not found or has no columns.');
+            surrogate_key_error EXCEPTION (-20103, 'Inferred members: dimension {{ inferred_sql_str(dim_ref) }} must have exactly one IDENTITY surrogate key column.');
+            missing_columns     EXCEPTION (-20104, 'Inferred members: dimension {{ inferred_sql_str(dim_ref) }} is missing one or more of these columns: {{ inferred_sql_str(c.required | join(', ')) }}.');
+            zero_key_error      EXCEPTION (-20105, 'Inferred members: dimension {{ inferred_sql_str(dim_ref) }} must contain exactly one zero key record (surrogate key = {{ inferred_sql_str(zero_key_value) }}). Enable Insert Zero Key Record on the dimension.');
+        BEGIN
+            /* Dimension column list (in table order, excluding the identity surrogate key)
+               and the value to insert for each column */
+            SELECT
+                LISTAGG('"' || C.COLUMN_NAME || '"', ', ') WITHIN GROUP (ORDER BY C.ORDINAL_POSITION),
+                LISTAGG(
+                    CASE UPPER(C.COLUMN_NAME)
+                    {%- for col, value in c.cases %}
+                        WHEN '{{ inferred_sql_str(col) }}' THEN {{ value }}
+                    {%- endfor %}
+                        ELSE 'Z."' || C.COLUMN_NAME || '"'
+                    END, ', ') WITHIN GROUP (ORDER BY C.ORDINAL_POSITION)
+            INTO :col_list, :sel_list
+            FROM {{ dim_db }}.INFORMATION_SCHEMA.COLUMNS C
+            WHERE C.TABLE_SCHEMA = '{{ inferred_sql_str(dim_schema) }}'
+              AND C.TABLE_NAME = '{{ inferred_sql_str(dim_table) }}'
+              AND C.IS_IDENTITY = 'NO';
+
+            IF (col_list IS NULL) THEN
+                RAISE dimension_not_found;
+            END IF;
+
+            /* Identity surrogate key column */
+            SELECT MAX(C.COLUMN_NAME), COUNT(*)
+            INTO :sk_col, :sk_cnt
+            FROM {{ dim_db }}.INFORMATION_SCHEMA.COLUMNS C
+            WHERE C.TABLE_SCHEMA = '{{ inferred_sql_str(dim_schema) }}'
+              AND C.TABLE_NAME = '{{ inferred_sql_str(dim_table) }}'
+              AND C.IS_IDENTITY = 'YES';
+
+            IF (sk_cnt <> 1) THEN
+                RAISE surrogate_key_error;
+            END IF;
+
+            /* Mapped and audit columns must exist in the dimension */
+            SELECT COUNT(DISTINCT UPPER(C.COLUMN_NAME))
+            INTO :found_cnt
+            FROM {{ dim_db }}.INFORMATION_SCHEMA.COLUMNS C
+            WHERE C.TABLE_SCHEMA = '{{ inferred_sql_str(dim_schema) }}'
+              AND C.TABLE_NAME = '{{ inferred_sql_str(dim_table) }}'
+              AND UPPER(C.COLUMN_NAME) IN ({% for r in c.required %}'{{ inferred_sql_str(r) }}'{{ ', ' if not loop.last }}{% endfor %});
+
+            IF (found_cnt < {{ c.required | length }}) THEN
+                RAISE missing_columns;
+            END IF;
+
+            /* The zero key record supplies the values of all unmapped columns */
+            zk_sql := 'SELECT COUNT(*) FROM {{ inferred_sql_str(dim_ref) }} WHERE "' || sk_col || '" = {{ inferred_sql_str(zero_key_value) }}';
+            rs := (EXECUTE IMMEDIATE :zk_sql);
+            LET zk_cur CURSOR FOR rs;
+            OPEN zk_cur;
+            FETCH zk_cur INTO zk_cnt;
+            CLOSE zk_cur;
+
+            IF (zk_cnt <> 1) THEN
+                RAISE zero_key_error;
+            END IF;
+
+            /* Insert one inferred member per business key missing from the dimension */
+            ins_sql := 'INSERT INTO {{ inferred_sql_str(dim_ref) }} (' || col_list || ') '
+                    || 'SELECT ' || sel_list || ' '
+                    || 'FROM (' || {{ inferred_sql_literal(src_sql) }} || ') "SRC" '
+                    || 'CROSS JOIN {{ inferred_sql_str(dim_ref) }} "Z" '
+                    || 'WHERE "Z"."' || sk_col || '" = {{ inferred_sql_str(zero_key_value) }} '
+                    || 'AND ' || {{ inferred_sql_literal(not_exists_sql) }};
+
+            rs := (EXECUTE IMMEDIATE :ins_sql);
+            LET ins_cur CURSOR FOR rs;
+            OPEN ins_cur;
+            FETCH ins_cur INTO ins_cnt;
+            CLOSE ins_cur;
+
+            RETURN 'Inserted ' || ins_cnt || ' inferred member(s) into {{ inferred_sql_str(dim_ref) }}';
+        END;
+
+    {% endfor %}
+
+    {%- endif %}
+
+{%- endmacro -%}
+
 {# == Check if last modified comparison toggle is enabled  #}
 
 {% set has_business_key = columns | selectattr("isBusinessKey") | list | length > 0 %}
@@ -93,7 +409,13 @@ does not permit copying or modification for any other purpose.
             {{ stage('Pre-SQL') }}
             {{ config.preSQL }}
         {% endif %}
-    
+
+    {# == Late arriving dimensions: insert inferred members before the fact is loaded == #}
+
+        {% if config.inferredMembers | default(false) %}
+            {{ inferred_member_stages() }}
+        {% endif %}
+
     {# == Truncate data before data insertion  == #}
 
         {% if config.truncateBefore %}
