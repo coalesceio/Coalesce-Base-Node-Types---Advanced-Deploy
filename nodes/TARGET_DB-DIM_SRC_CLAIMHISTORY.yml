@@ -22,7 +22,7 @@ operation:
     groupByAll: false
     identityIncrement: |
       5
-    identityStart: "200"
+    identityStart: "500"
     insertStrategy: UNION ALL
     insertZeroKey: false
     insertZeroKeyAdvanced: false

@@ -21,6 +21,13 @@ does not permit copying or modification for any other purpose.
         {%- endif -%}
     {%- endif -%}
 
+        {% if surrogateKeyOverrideChanged %}
+            {{ stage('Warning: Surrogate Key Configuration Changed', false) }}
+            -- WARNING: Changing the surrogate key configuration will recreate the Dimension table.
+            -- Existing data may be lost.
+            select 1=0
+        {% endif %}
+
     {# Override CreateSQL for view #}
 
     {% if  desiredState.node.override.create.enabled and desiredState.node.materializationType == 'view' %}
@@ -147,13 +154,6 @@ does not permit copying or modification for any other purpose.
             DROP {{ materialization }} {{ ref_no_link(currentState.node.location.name, currentState.node.name) }}
 
             {# CreateSQL for Table #}
-
-            {% if surrogateKeyOverrideChanged %}
-            {{ stage('Warning: Surrogate Key Configuration Changed', false) }}
-            -- WARNING: Changing the surrogate key configuration will recreate the Dimension table.
-            -- Existing data may be lost.
-            select 1=0
-            {% endif %}
         
             {{ stage('Create Dimension ' + desiredState.node.materializationType ) }}
 			
