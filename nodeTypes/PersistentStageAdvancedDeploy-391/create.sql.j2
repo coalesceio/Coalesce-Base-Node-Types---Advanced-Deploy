@@ -10,6 +10,14 @@ does not permit copying or modification for any other purpose.
 
 {% if desiredState %}
 
+   {% set surrogateKeyOverrideChanged =
+    currentState != undefined and (
+        currentState.config.surrogateKeyOverride | default(false) != desiredState.config.surrogateKeyOverride | default(false)
+        or currentState.config.identityStart | default('1') != desiredState.config.identityStart | default('1')
+        or currentState.config.identityIncrement | default('1') != desiredState.config.identityIncrement | default('1')
+    )
+   %}
+
     {%- if currentState != undefined and currentState.node.nodeType != desiredState.node.nodeType %}
         {%- set warningMsg = getNodeTypeSwitchWarning() | default('') %}
 
@@ -20,6 +28,13 @@ does not permit copying or modification for any other purpose.
             select 1=0
         {%- endif -%}
     {%- endif -%}
+
+       {% if surrogateKeyOverrideChanged %}
+       {{ stage('Warning: Surrogate Key Configuration Changed', false) }}
+       -- WARNING: Surrogate key configuration changes only apply during initial deployment.
+       -- The existing Persistent Stage table will not be recreated.
+       select 1=0
+       {% endif %}
 
 {# CreateSQL for table #}
 
@@ -101,6 +116,7 @@ does not permit copying or modification for any other purpose.
                      identity({{ config.identityStart | default(1, true) }}, {{ config.identityIncrement | default(1, true) }})
                   {%- else %}
                      identity
+                  {%- endif %}
                 {%- endif %}
                 {%- if not col.nullable %} NOT NULL {%- endif %}
                     {%- if col.defaultValue | length > 0 %} DEFAULT {{ col.defaultValue }}{% endif %}
