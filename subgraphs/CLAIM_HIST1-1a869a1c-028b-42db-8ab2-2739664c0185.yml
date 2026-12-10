@@ -2,7 +2,5 @@ fileVersion: 1
 id: 1a869a1c-028b-42db-8ab2-2739664c0185
 name: CLAIM_HIST1
 steps:
-  - 32699f07-eb51-49ac-812c-debc19427841
   - 47943e4d-304f-4670-b1dd-ddeb07bf9bac
-  - 4dbadb7d-f4cc-4729-bf8b-af34698465f9
 type: Subgraph

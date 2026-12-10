@@ -1,5 +1,5 @@
 fileVersion: 1
-id: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+id: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
 name: DIM_SRC_CLAIMHISTORY
 operation:
   config:
@@ -8,7 +8,8 @@ operation:
       items:
         - {}
     clusterKeyConfigExpressions:
-      items: []
+      items:
+        - {}
     clusterKeyExpressions: false
     customZeroKeyValues:
       items:
@@ -19,7 +20,8 @@ operation:
         - {}
     excludeMergeToggle: false
     groupByAll: false
-    identityIncrement: "5"
+    identityIncrement: |
+      5
     identityStart: "200"
     insertStrategy: UNION ALL
     insertZeroKey: false
@@ -43,7 +45,7 @@ operation:
         - {}
     primaryKeyName: ""
     selectDistinct: false
-    surrogateKeyOverride: false
+    surrogateKeyOverride: true
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false
@@ -62,8 +64,8 @@ operation:
           values: []
         appliedColumnTests: {}
         columnReference:
-          columnCounter: 219d9bf1-a48a-4297-9200-3c15b4a281f0
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: ec4ac03e-64d3-4a7f-867e-c26c6faf87ef
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: NUMBER
         defaultValue: ""
@@ -76,12 +78,11 @@ operation:
             transform: ""
       - appliedColumnTests: {}
         columnReference:
-          columnCounter: 3e29b603-c796-4211-80ec-5286b04bfe2e
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 1b933310-8761-4fbb-a468-24421f1cfff8
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: NUMBER(10,0)
         description: ""
-        isBusinessKey: true
         name: CLAIM_ID
         nullable: true
         sourceColumnReferences:
@@ -91,8 +92,8 @@ operation:
             transform: ""
       - appliedColumnTests: {}
         columnReference:
-          columnCounter: 2c7fec59-c112-48f5-939c-da5b207cfd87
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 0cdf69ea-2ead-46ff-9eee-86604ce1e272
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: VARCHAR(50)
         description: ""
@@ -105,8 +106,8 @@ operation:
             transform: ""
       - appliedColumnTests: {}
         columnReference:
-          columnCounter: 61c8e21f-2ec9-45ad-95a1-cab19199affc
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 0c67afe7-935b-47f0-ad86-2caa950c6ddb
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: NUMBER(10,0)
         description: ""
@@ -119,8 +120,8 @@ operation:
             transform: ""
       - appliedColumnTests: {}
         columnReference:
-          columnCounter: 8d0592cb-e126-42dc-ac8e-c30b5a1e7929
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 5a502ec7-09f6-4764-bf01-24ae063cd3ae
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: VARCHAR(50)
         description: ""
@@ -133,8 +134,8 @@ operation:
             transform: ""
       - appliedColumnTests: {}
         columnReference:
-          columnCounter: 7acdf65a-9eb0-4ee3-9fb8-2804208abe1e
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: f49a592f-d41c-48fa-943b-62416c574651
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: NUMBER(12,2)
         description: ""
@@ -147,8 +148,8 @@ operation:
             transform: ""
       - appliedColumnTests: {}
         columnReference:
-          columnCounter: ac1a510d-7c91-4f01-8e47-cf53580f5094
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 4464bc00-12da-4193-a708-54aafb606d42
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: VARCHAR(30)
         description: ""
@@ -161,8 +162,8 @@ operation:
             transform: ""
       - appliedColumnTests: {}
         columnReference:
-          columnCounter: 17a6f976-28c7-4637-b20d-ba6ee3c7e864
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: e71d4bb5-4464-46f1-a05a-31f86c781973
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: DATE
         description: ""
@@ -175,8 +176,8 @@ operation:
             transform: ""
       - appliedColumnTests: {}
         columnReference:
-          columnCounter: 533d8ac1-4818-4dff-b162-e26406f3d7e1
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 4b929ca7-34f7-454f-a308-0d89ba22a159
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: TIMESTAMP_NTZ(9)
         description: ""
@@ -192,8 +193,8 @@ operation:
           values: []
         appliedColumnTests: {}
         columnReference:
-          columnCounter: 4a7bae28-1ab1-4ff8-8765-747ac21f878c
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: c126bcfd-b6a7-4fc2-8602-49c108a79244
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: NUMBER
         defaultValue: ""
@@ -209,8 +210,8 @@ operation:
           values: []
         appliedColumnTests: {}
         columnReference:
-          columnCounter: f160d729-4927-44fa-a967-7a59b09bd80b
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: c800b47b-77fb-41e4-8d0a-a569056e4896
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: VARCHAR
         defaultValue: ""
@@ -226,8 +227,8 @@ operation:
           values: []
         appliedColumnTests: {}
         columnReference:
-          columnCounter: 922a6084-27a3-4d37-9e17-e7a9fa7a0138
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 329f4376-b8fb-4fd4-81ba-2ea450128d8e
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: TIMESTAMP
         defaultValue: ""
@@ -243,8 +244,8 @@ operation:
           values: []
         appliedColumnTests: {}
         columnReference:
-          columnCounter: faf4e10b-4aaa-472a-a350-8ec39e7ce0dd
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 6c3bd7d9-f497-40b8-a77a-62d66bc919b9
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: TIMESTAMP
         defaultValue: ""
@@ -260,8 +261,8 @@ operation:
           values: []
         appliedColumnTests: {}
         columnReference:
-          columnCounter: df9d5d5f-1bb7-403b-b3bb-905f6a78dce9
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 34983d4c-457a-43b6-82d1-bb3c764bb0bb
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: TIMESTAMP
         defaultValue: ""
@@ -277,8 +278,8 @@ operation:
           values: []
         appliedColumnTests: {}
         columnReference:
-          columnCounter: b977ffe6-7386-49e5-99a5-a546a88f7d45
-          stepCounter: 3348cdd3-bc22-4cc2-98aa-fb39be1bc975
+          columnCounter: 033027e4-0506-4ce6-b08e-4d8246acd0e6
+          stepCounter: 7d88063f-1bdf-49ec-9d94-f2d096ec1a2e
         config: {}
         dataType: TIMESTAMP
         defaultValue: ""

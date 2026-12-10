@@ -12,9 +12,13 @@ operation:
         - {}
     clusterKeyExpressions: false
     deleteStrategy: NO DELETE
+    dmlCol: ""
     dmlDelete: D
     groupByAll: false
+    identityIncrement: "1"
+    identityStart: "100"
     insertStrategy: UNION ALL
+    lastModifiedColumn: ""
     lastModifiedComparison: false
     orderby: false
     orderbycolumn:
@@ -23,6 +27,7 @@ operation:
     postSQL: ""
     preSQL: ""
     selectDistinct: false
+    surrogateKeyOverride: true
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false
