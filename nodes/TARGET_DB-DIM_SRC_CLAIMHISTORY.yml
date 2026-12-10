@@ -8,8 +8,7 @@ operation:
       items:
         - {}
     clusterKeyConfigExpressions:
-      items:
-        - {}
+      items: []
     clusterKeyExpressions: false
     customZeroKeyValues:
       items:
@@ -44,7 +43,7 @@ operation:
         - {}
     primaryKeyName: ""
     selectDistinct: false
-    surrogateKeyOverride: true
+    surrogateKeyOverride: false
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false

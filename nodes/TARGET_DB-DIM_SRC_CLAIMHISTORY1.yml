@@ -13,7 +13,8 @@ operation:
     clusterKeyExpressions: false
     customZeroKeyValues:
       items:
-        - {}
+        - columnNameDefault: null
+          columnValueDefault: ""
     deleteStrategy: NO DELETE
     excludeMergeList:
       items:
@@ -23,7 +24,7 @@ operation:
     identityIncrement: "5"
     identityStart: "600"
     insertStrategy: UNION ALL
-    insertZeroKey: false
+    insertZeroKey: true
     insertZeroKeyAdvanced: false
     insertZeroKeyBol: "TRUE"
     insertZeroKeyDate: 01-01-1900
@@ -43,7 +44,7 @@ operation:
         - {}
     primaryKeyName: ""
     selectDistinct: false
-    surrogateKeyOverride: true
+    surrogateKeyOverride: false
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false

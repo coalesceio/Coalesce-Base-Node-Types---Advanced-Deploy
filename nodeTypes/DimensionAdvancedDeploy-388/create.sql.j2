@@ -105,14 +105,6 @@ does not permit copying or modification for any other purpose.
 		{% endfor %}
         {% endif %}
 {% elif desiredState.node.materializationType == 'table' or desiredState.node.materializationType == 'transient table'  %}
-       
-       {% set surrogateKeyOverrideChanged =
-          currentState != undefined and (
-          currentState.config.surrogateKey | default(false) != desiredState.config.surrogateKey | default(false)
-          or currentState.config.identityStart | default('1') != desiredState.config.identityStart | default('1')
-          or currentState.config.identityIncrement | default('1') != desiredState.config.identityIncrement | default('1')
-        )
-       %}
 
         {# Figure out cluster key #}
 
@@ -148,19 +140,19 @@ does not permit copying or modification for any other purpose.
             {% endif %}
         {% endif %}
 
-        {% if currentState != undefined and currentState.node.materializationType != desiredState.node.materializationType or surrogateKeyOverrideChanged%}
+        {% if currentState != undefined and currentState.node.materializationType != desiredState.node.materializationType%}
         
             {{ stage('Drop ' + ref_no_link(currentState.node.location.name, currentState.node.name)) }}
             {%- set materialization = dropMaterialization(currentState.node.materializationType) %}
             DROP {{ materialization }} {{ ref_no_link(currentState.node.location.name, currentState.node.name) }}
 
             {# CreateSQL for Table #}
-            
+
             {% if surrogateKeyOverrideChanged %}
             {{ stage('Warning: Surrogate Key Configuration Changed', false) }}
             -- WARNING: Changing the surrogate key configuration will recreate the Dimension table.
-            -- Existing data may be lost
-            select 1 = 0
+            -- Existing data may be lost.
+            select 1=0
             {% endif %}
         
             {{ stage('Create Dimension ' + desiredState.node.materializationType ) }}
@@ -169,9 +161,13 @@ does not permit copying or modification for any other purpose.
 			  (
 			  {% for col in desiredState.columns %}
 				"{{ col.name }}" {{ col.dataType }}
-				{% if col.isSurrogateKey %}
-                identity({{ desiredState.config.identityStart | default(1, true) }}, {{ desiredState.config.identityIncrement | default(1, true) }})
-                {% endif %}
+				{%- if col.isSurrogateKey %}
+                  {%- if config.surrogateKeyOverride %}
+                     identity({{ config.identityStart | default(1, true) }}, {{ config.identityIncrement | default(1, true) }})
+                  {%- else %}
+                     identity
+                {%- endif %}
+                {%- endif %}
 				{%- if not col.nullable %} NOT NULL {% endif %}
 					{%- if col.defaultValue | length > 0 %} DEFAULT {{ col.defaultValue }}{%- endif %}
 				{%- if col.description | length > 0 %} COMMENT '{{ col.description | escape }}'{% endif %}
@@ -225,7 +221,11 @@ does not permit copying or modification for any other purpose.
 			{%- for col in desiredState.columns %}
 				"{{ col.name }}" {{ col.dataType }}
 				{%- if col.isSurrogateKey %}
-                identity({{ desiredState.config.identityStart | default(1, true) }}, {{ desiredState.config.identityIncrement | default(1, true) }})
+                  {%- if config.surrogateKeyOverride %}
+                     identity({{ config.identityStart | default(1, true) }}, {{ config.identityIncrement | default(1, true) }})
+                  {%- else %}
+                     identity
+                  {%- endif %}
                 {%- endif %}
 
 				{%- if not col.nullable %} NOT NULL {%- endif %}
