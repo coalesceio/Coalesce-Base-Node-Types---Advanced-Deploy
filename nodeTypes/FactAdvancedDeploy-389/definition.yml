@@ -290,7 +290,7 @@ metadata:
 
       - type: label
         attributeName: l_inferred
-        displayName: "ℹ️ Before the fact is loaded, a placeholder (inferred) row is inserted into each listed dimension for every business key in this fact's source that is not yet in the dimension. Values for unmapped columns are copied from the dimension's zero key record."
+        displayName: "ℹ️ Before the fact is loaded, each listed dimension gets a placeholder (inferred) row for every business key in this fact's source that is not in the dimension yet. List one row per dimension column: KEY = business key (fact column or expression), VALUE = value to insert (for example 'N/A', '9999-12-31' or a fact column), FILTER = extra WHERE predicate."
         enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
 
       - type: tabular
@@ -309,8 +309,7 @@ metadata:
            default: KEY
            options:
            - KEY
-           - ATTRIBUTE
-           - DEFAULT
+           - VALUE
            - FILTER
            isRequired: true
 
@@ -320,24 +319,10 @@ metadata:
            isRequired: false
 
         -  type: textBox
-           displayName: Fact Column / SQL Expression / Value
+           displayName: Fact Column / SQL Expression
            attributeName: expr
            isRequired: false
 
-        isRequired: false
-        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
-
-      - type: textBox
-        displayName: Dimension Zero Key Surrogate Key Value
-        attributeName: inferredZeroKeyValue
-        default: "0"
-        isRequired: false
-        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
-
-      - type: textBox
-        displayName: Inferred Row Start Date (Timestamp Format YYYY-MM-DD HH24:MI:SS)
-        attributeName: inferredStartDate
-        default: "1900-01-01 00:00:00"
         isRequired: false
         enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
 
@@ -355,6 +340,13 @@ metadata:
         enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
 
       - type: textBox
+        displayName: Inferred Member Flag Value (SQL, e.g. TRUE or 'Y')
+        attributeName: inferredFlagValue
+        default: "TRUE"
+        isRequired: false
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
+
+      - type: textBox
         displayName: Inferred By Node Column
         attributeName: inferredByColumn
         default: INFERRED_BY_NODE
@@ -367,6 +359,19 @@ metadata:
         default: INFERRED_CREATED_DATE
         isRequired: false
         enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
+
+      - type: toggleButton
+        displayName: Populate Dimension System Columns (Dimension Advanced Deploy)
+        attributeName: inferredSystemColumns
+        default: true
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
+
+      - type: textBox
+        displayName: Inferred Row Start Date (Timestamp Format YYYY-MM-DD HH24:MI:SS)
+        attributeName: inferredStartDate
+        default: "1900-01-01 00:00:00"
+        isRequired: false
+        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredSystemColumns %} true {% else %} false {% endif %}"
 
     systemColumns:
     - displayName: SYSTEM_CREATE_DATE
