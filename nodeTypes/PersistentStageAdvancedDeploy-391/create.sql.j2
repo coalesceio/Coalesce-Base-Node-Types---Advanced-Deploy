@@ -31,7 +31,7 @@ does not permit copying or modification for any other purpose.
 
        {% if surrogateKeyOverrideChanged %}
        {{ stage('Warning: Surrogate Key Configuration Changed', false) }}
-       -- WARNING: Changing the surrogate key configuration will recreate the Dimension table.
+       -- WARNING: Changing the surrogate key configuration will recreate the table.
             -- Existing data may be lost.
        select 1=0
        {% endif %}

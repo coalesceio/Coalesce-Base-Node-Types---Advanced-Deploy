@@ -10,6 +10,14 @@ does not permit copying or modification for any other purpose.
 
 {% if desiredState %}
 
+{% set surrogateKeyOverrideChanged =
+    currentState != undefined and (
+        currentState.config.surrogateKeyOverride | default(false) != desiredState.config.surrogateKeyOverride | default(false)
+        or currentState.config.identityStart | default('1') != desiredState.config.identityStart | default('1')
+        or currentState.config.identityIncrement | default('1') != desiredState.config.identityIncrement | default('1')
+    )
+%}
+
     {%- if currentState != undefined and currentState.node.nodeType != desiredState.node.nodeType %}
         {%- set warningMsg = getNodeTypeSwitchWarning() | default('') %}
 
