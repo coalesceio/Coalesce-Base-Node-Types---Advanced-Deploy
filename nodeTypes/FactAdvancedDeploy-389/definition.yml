@@ -327,40 +327,6 @@ metadata:
         enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
 
       - type: toggleButton
-        displayName: Populate Inferred Member Audit Columns
-        attributeName: inferredAuditColumns
-        default: true
-        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
-
-      - type: textBox
-        displayName: Inferred Member Flag Column
-        attributeName: inferredFlagColumn
-        default: INFERRED_MEMBER_FLAG
-        isRequired: false
-        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
-
-      - type: textBox
-        displayName: Inferred Member Flag Value (SQL, e.g. TRUE or 'Y')
-        attributeName: inferredFlagValue
-        default: "TRUE"
-        isRequired: false
-        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
-
-      - type: textBox
-        displayName: Inferred By Node Column
-        attributeName: inferredByColumn
-        default: INFERRED_BY_NODE
-        isRequired: false
-        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
-
-      - type: textBox
-        displayName: Inferred Created Date Column
-        attributeName: inferredDateColumn
-        default: INFERRED_CREATED_DATE
-        isRequired: false
-        enableIf: "{% if node.materializationType != 'view' and config.inferredMembers and config.inferredAuditColumns %} true {% else %} false {% endif %}"
-
-      - type: toggleButton
         displayName: Populate Dimension System Columns (Dimension Advanced Deploy)
         attributeName: inferredSystemColumns
         default: true

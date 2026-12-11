@@ -555,9 +555,8 @@ does not permit copying or modification for any other purpose.
             {# =========================================================
             Late Arriving Dimensions (Inferred Members) comparison
             ========================================================= #}
-            {% set inferredConfigKeys = ['inferredMembers', 'inferredMemberMapping', 'inferredSystemColumns', 'inferredFlagValue',
-                                         'inferredStartDate', 'inferredAuditColumns', 'inferredFlagColumn',
-                                         'inferredByColumn', 'inferredDateColumn'] %}
+            {% set inferredConfigKeys = ['inferredMembers', 'inferredMemberMapping', 'inferredSystemColumns',
+                                         'inferredStartDate'] %}
             {% for key in inferredConfigKeys %}
                 {% if currentState.config[key] | default(none) != desiredState.config[key] | default(none) %}
                     {% set nsMetaVariables.inferredMembersTest = false %}
