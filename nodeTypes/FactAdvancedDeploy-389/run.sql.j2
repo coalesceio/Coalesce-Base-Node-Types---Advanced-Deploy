@@ -15,8 +15,8 @@ does not permit copying or modification for any other purpose.
      that inserts a placeholder row for each business key found in this fact's source
      that does not exist in the dimension yet:
 
-        INSERT INTO <dimension> (<KEY and VALUE columns> [, system columns])
-        SELECT DISTINCT <KEY expressions>, <VALUE expressions> [, system values]
+        INSERT INTO <dimension> (<KEY and VALUE columns> [, audit columns] [, system columns])
+        SELECT DISTINCT <KEY expressions>, <VALUE expressions> [, audit values] [, system values]
         FROM <fact source FROM / JOINs>
         LEFT JOIN <dimension> "LAD_D" ON <KEY expression> = "LAD_D".<KEY column> AND ...
         WHERE "LAD_D".<first KEY column> IS NULL
@@ -55,11 +55,21 @@ does not permit copying or modification for any other purpose.
 {%- macro inferred_member_stages() -%}
 
     {%- set items = config.inferredMemberMapping.get('items', []) if config.inferredMemberMapping else [] -%}
+    {%- set use_audit = config.inferredAuditColumns | default(true) -%}
     {%- set use_system = config.inferredSystemColumns | default(true) -%}
     {%- set start_date = (config.inferredStartDate | default('1900-01-01 00:00:00', true) | string | trim) or '1900-01-01 00:00:00' -%}
 
-    {#-- System columns: (column, value). Added only if not mapped explicitly. --#}
+    {#-- Audit and system columns: (column, value). Added only if not mapped explicitly. --#}
     {%- set extra = namespace(cols=[]) -%}
+    {%- if use_audit -%}
+        {%- set flag_col = config.inferredFlagColumn | default('INFERRED_MEMBER_FLAG', true) | string | trim | upper -%}
+        {%- set flag_val = (config.inferredFlagValue | default('TRUE', true) | string | trim) or 'TRUE' -%}
+        {%- set by_col = config.inferredByColumn | default('INFERRED_BY_NODE', true) | string | trim | upper -%}
+        {%- set date_col = config.inferredDateColumn | default('INFERRED_CREATED_DATE', true) | string | trim | upper -%}
+        {%- if flag_col -%}{%- set extra.cols = extra.cols + [(flag_col, flag_val)] -%}{%- endif -%}
+        {%- if by_col -%}{%- set extra.cols = extra.cols + [(by_col, "'" ~ inferred_sql_str(node.name) ~ "'")] -%}{%- endif -%}
+        {%- if date_col -%}{%- set extra.cols = extra.cols + [(date_col, 'CAST(CURRENT_TIMESTAMP AS TIMESTAMP)')] -%}{%- endif -%}
+    {%- endif -%}
     {%- if use_system -%}
         {#-- Dimension Advanced Deploy system columns --#}
         {%- set extra.cols = extra.cols + [
