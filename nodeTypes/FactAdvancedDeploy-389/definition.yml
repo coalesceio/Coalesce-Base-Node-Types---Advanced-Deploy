@@ -265,6 +265,12 @@ metadata:
         isRequired: true
         enableIf: "{% if node.materializationType != 'view' and config.orderby %} true {% else %} false {% endif %}"
 
+      - type: toggleButton
+        displayName: Late Arriving Dimensions
+        attributeName: inferredMembers
+        default: false
+        enableIf: "{% if node.materializationType != 'view' %} true {% else %} false {% endif %}"
+
       - displayName: Pre-SQL
         attributeName: preSQL
         type: textBox
@@ -279,15 +285,9 @@ metadata:
         isRequired: false
         enableIf: "{% if node.materializationType == 'view' %} false {% else %} true {% endif %}"
 
-    - groupName: Late Arriving Dimensions
-      enableIf: "{% if node.materializationType != 'view' %} true {% else %} false {% endif %}"
+    - groupName: Late Arriving Dimension Options
+      enableIf: "{% if node.materializationType != 'view' and config.inferredMembers %} true {% else %} false {% endif %}"
       items:
-      - type: toggleButton
-        displayName: Insert Inferred Dimension Members
-        attributeName: inferredMembers
-        default: false
-        enableIf: "{% if node.materializationType != 'view' %} true {% else %} false {% endif %}"
-
       - type: label
         attributeName: l_inferred
         displayName: "ℹ️ Before the fact is loaded, each listed dimension gets a placeholder (inferred) row for every business key in this fact's source that is not in the dimension yet. List one row per dimension column: KEY = business key (fact column or expression), VALUE = value to insert (for example 'N/A', '9999-12-31' or a fact column), FILTER = extra WHERE predicate."

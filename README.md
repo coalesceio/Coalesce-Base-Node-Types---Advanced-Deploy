@@ -54,7 +54,7 @@ Together, these node types ensure data is accurate, reusable, scalable, and alig
 | Load     | Group By All                     | ✅  | ✅   | ✅       | ✅   | ✅     | ✅     |
 | Load     | Order By                         | ✅  | ✅   | ✅       | ✅   | ✅     | ✅     |
 | Load     | Insert Zero Key Record           | ✅  | ⬜   | ⬜       | ⬜   | ⬜     | ⬜     |
-| Load     | Insert Inferred Dimension Members (Late Arriving Dimensions) | ⬜  | ✅   | ⬜       | ⬜   | ⬜     | ⬜     |
+| Load     | Late Arriving Dimensions (Inferred Members) | ⬜  | ✅   | ⬜       | ⬜   | ⬜     | ⬜     |
 | Load     | ASOF Join Options                | ⬜  | ⬜   | ⬜       | ✅   | ⬜     | ✅     |
 | Load     | Methods                          | MERGE<br/>INSERT/UPDATE | MERGE<br/>INSERT | MERGE |INSERT | MERGE<br/>INSERT |INSERT |
 | Load     | Run Execute                      | ⬜  | ⬜   | ⬜       | ⬜   | ⬜     | ✅     |
@@ -682,7 +682,7 @@ You can create the node as:
 | **Order By** | Toggle: True/False<br/>**True**: Sort column and sort order drop down are visible and are required to form order by clause. <br/>**False**: Sort options invisible |
 | **Pre-SQL**| SQL to execute before data insert operation |
 | **Post-SQL** | SQL to execute after data insert operation |
-| **Insert Inferred Dimension Members** | Toggle: True/False<br/>**True**: Before the fact is loaded, inserts a placeholder (inferred member) row into each configured dimension for business keys that are not in the dimension yet. See [Late Arriving Dimensions](#fact-advanced-deploy-late-arriving-dimensions).<br/>**False**: No inferred members are inserted |
+| **Late Arriving Dimensions** | Toggle: True/False<br/>**True**: Shows the **Late Arriving Dimension Options** group. Before the fact is loaded, inserts a placeholder (inferred member) row into each configured dimension for business keys that are not in the dimension yet. See [Late Arriving Dimensions](#fact-advanced-deploy-late-arriving-dimensions).<br/>**False**: No inferred members are inserted |
 
 ##### Fact Advanced Deploy Transient Table
 
@@ -707,7 +707,7 @@ You can create the node as:
 | **Order By** | Toggle: True/False<br/>**True**: Sort column and sort order drop down are visible and are required to form order by clause. <br/>**False**: Sort options invisible |
 | **Pre-SQL**| SQL to execute before data insert operation |
 | **Post-SQL** | SQL to execute after data insert operation |
-| **Insert Inferred Dimension Members** | Toggle: True/False<br/>**True**: Before the fact is loaded, inserts a placeholder (inferred member) row into each configured dimension for business keys that are not in the dimension yet. See [Late Arriving Dimensions](#fact-advanced-deploy-late-arriving-dimensions).<br/>**False**: No inferred members are inserted |
+| **Late Arriving Dimensions** | Toggle: True/False<br/>**True**: Shows the **Late Arriving Dimension Options** group. Before the fact is loaded, inserts a placeholder (inferred member) row into each configured dimension for business keys that are not in the dimension yet. See [Late Arriving Dimensions](#fact-advanced-deploy-late-arriving-dimensions).<br/>**False**: No inferred members are inserted |
 
 ##### Fact Advanced Deploy View
 
@@ -723,7 +723,7 @@ You can create the node as:
 
 A fact row can reference a business key (for example a maintenance plan) before the dimension load has delivered that key. The **Insert Zero Key Record** option of the Dimension node maps such rows to a single *Unknown* member, so the fact never links to the right dimension row.
 
-When **Insert Inferred Dimension Members** is enabled, the Fact node applies the Kimball *inferred member* pattern: before the fact is loaded, it inserts one placeholder row per missing business key into each configured dimension. The placeholder carries the **real business key**, so the fact's surrogate key lookup succeeds and the fact row links to its own dimension row. That row is completed when the dimension load delivers the full record.
+When the **Late Arriving Dimensions** toggle in **Options** is enabled, the Fact node applies the Kimball *inferred member* pattern: before the fact is loaded, it inserts one placeholder row per missing business key into each configured dimension. The placeholder carries the **real business key**, so the fact's surrogate key lookup succeeds and the fact row links to its own dimension row. That row is completed when the dimension load delivers the full record.
 
 One stage, **Insert Inferred Members: &lt;DIMENSION&gt;**, runs per dimension, after **Pre-SQL** and before the fact is merged or inserted. It runs this statement:
 
@@ -740,11 +740,12 @@ WHERE "LAD_D".<first KEY column> IS NULL
 
 For multi source nodes, one SELECT per source is combined with UNION.
 
-#### Late Arriving Dimensions Options
+#### Late Arriving Dimension Options
+
+This group is shown only when the **Late Arriving Dimensions** toggle in **Options** is enabled.
 
 | **Setting** | **Description** |
 |---------|-------------|
-| **Insert Inferred Dimension Members** | Toggle: True/False. Enables the options below |
 | **Inferred Member Mapping** | One row per dimension column, grouped by dimension. See below |
 | **Populate Inferred Member Audit Columns** | Toggle: True/False. When true the three columns below are inserted and must exist in every configured dimension |
 | **Inferred Member Flag Column** / **Value** | Column marking inferred rows and the SQL value to set, for example `TRUE` (BOOLEAN column) or `'Y'`. Default **INFERRED_MEMBER_FLAG** / **TRUE** |
