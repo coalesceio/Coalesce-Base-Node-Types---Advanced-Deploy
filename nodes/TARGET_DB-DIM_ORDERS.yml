@@ -1,0 +1,354 @@
+fileVersion: 1
+id: 25437847-cf53-5e44-849d-7d31da9bdb2b
+name: DIM_ORDERS
+operation:
+  config:
+    clusterKey: false
+    clusterKeyConfig:
+      items:
+      - {}
+    clusterKeyConfigExpressions:
+      items:
+      - {}
+    clusterKeyExpressions: false
+    customZeroKeyValues:
+      items:
+      - {}
+    deleteStrategy: NO DELETE
+    excludeMergeList:
+      items:
+      - {}
+    excludeMergeToggle: false
+    groupByAll: false
+    insertStrategy: UNION ALL
+    insertZeroKey: true
+    insertZeroKeyAdvanced: false
+    insertZeroKeyBol: 'FALSE'
+    insertZeroKeyDate: 01-01-1900
+    insertZeroKeyStr: UNKNOWN
+    insertZeroKeySurrogateKey: '-1'
+    insertZeroKeyTimestamp: '1900-01-01 00:00:00.000'
+    lastModifiedComparison: false
+    orderby: false
+    orderbycolumn:
+      items:
+      - {}
+    postSQL: "/* Kimball special-purpose rows: -2 Not applicable, -3 Not yet available */\nMERGE INTO {{ ref_no_link('TARGET_DB', 'DIM_ORDERS') }} T\nUSING (SELECT -3 AS SK, -3 AS O_ORDERKEY, '?' AS O_ORDERSTATUS, 'NOT AVAILABLE' AS O_ORDERPRIORITY) S\nON T.DIM_ORDERS_KEY = S.SK\nWHEN NOT MATCHED THEN INSERT\n  (DIM_ORDERS_KEY, O_ORDERKEY, O_ORDERSTATUS, O_ORDERPRIORITY, INFERRED_MEMBER_FLAG,\n   SYSTEM_VERSION, SYSTEM_CURRENT_FLAG, SYSTEM_START_DATE, SYSTEM_END_DATE, SYSTEM_CREATE_DATE, SYSTEM_UPDATE_DATE)\nVALUES (S.SK, S.O_ORDERKEY, S.O_ORDERSTATUS, S.O_ORDERPRIORITY, FALSE,\n        1, 'Y', CAST('1900-01-01 00:00:00' AS TIMESTAMP), CAST('2999-12-31 00:00:00' AS TIMESTAMP),\n        CAST(CURRENT_TIMESTAMP AS TIMESTAMP), CAST(CURRENT_TIMESTAMP AS TIMESTAMP))"
+    preSQL: "/* Kimball: resolve inferred members IN PLACE (Type 1, same surrogate key, no new version)\n   before the Type 2 merge, so the real record does not expire the placeholder */\nUPDATE {{ ref_no_link('TARGET_DB', 'DIM_ORDERS') }} D\nSET    O_CUSTKEY = S.O_CUSTKEY, O_ORDERSTATUS = S.O_ORDERSTATUS, O_TOTALPRICE = S.O_TOTALPRICE,\n       O_ORDERDATE = S.O_ORDERDATE, O_ORDERPRIORITY = S.O_ORDERPRIORITY,\n       INFERRED_MEMBER_FLAG = FALSE, SYSTEM_UPDATE_DATE = CAST(CURRENT_TIMESTAMP AS TIMESTAMP)\nFROM   {{ ref('TARGET_DB', 'STG_ORDERS') }} S\nWHERE  D.O_ORDERKEY = S.O_ORDERKEY\n  AND  D.INFERRED_MEMBER_FLAG = TRUE\n  AND  D.SYSTEM_CURRENT_FLAG = 'Y'"
+    primary: false
+    primaryKeyCol:
+      items:
+      - {}
+    primaryKeyName: ''
+    selectDistinct: false
+    testsEnabled: false
+    truncateBefore: false
+    type2Dimension: false
+    updateStrategy: MERGE
+  database: ''
+  deployEnabled: true
+  description: Type 2 order dimension. Inferred members resolved in place by Pre-SQL; special row -3 by Post-SQL.
+  isMultisource: false
+  locationName: TARGET_DB
+  materializationType: table
+  metadata:
+    appliedNodeTests: []
+    columns:
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 81936b73-cd6c-50ac-acf0-78256c5d5b38
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: NUMBER
+      defaultValue: ''
+      description: ''
+      isSurrogateKey: true
+      name: DIM_ORDERS_KEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 8b24e97e-3e29-5399-8267-be38c47e5e7d
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      isBusinessKey: true
+      name: O_ORDERKEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 570de1ce-7ac0-5395-9e9f-113903ef2170
+          stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 947c1e74-85a9-5263-8db3-8731020ebe66
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      name: O_CUSTKEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: fcf9de4f-dfab-5096-b2e4-0b03c1195a49
+          stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: b5e76c0d-2f96-52d7-a475-560d555a9493
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: VARCHAR(1)
+      defaultValue: ''
+      description: ''
+      isChangeTracking: true
+      name: O_ORDERSTATUS
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: d3fdf432-e67e-5aa6-90b7-57a2e0cf6615
+          stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 89f1c2d5-a4aa-5ac9-9b80-69e7d5936038
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: NUMBER(12,2)
+      defaultValue: ''
+      description: ''
+      name: O_TOTALPRICE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: a0437178-618a-56db-b849-1f65353b9609
+          stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 30fecefd-5d26-51bd-a8cf-990d839e9111
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: DATE
+      defaultValue: ''
+      description: ''
+      name: O_ORDERDATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 7724f826-aec1-5f02-a7ae-29c5f84f5cfb
+          stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 70689e63-1023-57ce-9ca8-85a2808a93ce
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: VARCHAR(15)
+      defaultValue: ''
+      description: ''
+      name: O_ORDERPRIORITY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 731b8ba9-0b2c-5843-b1b2-86be438a7550
+          stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: df01802a-30df-5332-99e9-fa5eee6fb661
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: BOOLEAN
+      defaultValue: ''
+      description: ''
+      name: INFERRED_MEMBER_FLAG
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: 'FALSE'
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 3b33308c-09dd-5f75-955b-e6c3efb5813d
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: VARCHAR(100)
+      defaultValue: ''
+      description: ''
+      name: INFERRED_BY_NODE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: 'NULL'
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 5ad894a6-86e8-5a6d-b936-b258c491d426
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: TIMESTAMP_NTZ
+      defaultValue: ''
+      description: ''
+      name: INFERRED_CREATED_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: 'NULL'
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 7c42a7c3-cd4f-5e0b-bb69-9ca0d78a495c
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: NUMBER
+      defaultValue: ''
+      description: ''
+      isSystemVersion: true
+      name: SYSTEM_VERSION
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: fe80992e-7065-5ba6-a2b4-ece88b9e085b
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: VARCHAR
+      defaultValue: ''
+      description: ''
+      isSystemCurrentFlag: true
+      name: SYSTEM_CURRENT_FLAG
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: a35a12f1-509e-50ed-a432-8ad9715805b8
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemStartDate: true
+      name: SYSTEM_START_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 0a08f841-09b0-56b4-9721-39fc7ed488bf
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemEndDate: true
+      name: SYSTEM_END_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST('2999-12-31 00:00:00' AS TIMESTAMP)
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 78de26e7-7c3e-56aa-a791-eb8c50fc147a
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemCreateDate: true
+      name: SYSTEM_CREATE_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 99c7016b-8ece-5a14-92d6-408a4662944c
+        stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemUpdateDate: true
+      name: SYSTEM_UPDATE_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+    cteString: ''
+    enabledColumnTestIDs: []
+    sourceMapping:
+    - aliases:
+        STG_ORDERS: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+      customSQL:
+        customSQL: ''
+      dependencies:
+      - locationName: TARGET_DB
+        nodeName: STG_ORDERS
+      join:
+        joinCondition: FROM {{ ref('TARGET_DB', 'STG_ORDERS') }} "STG_ORDERS"
+      name: DIM_ORDERS
+      noLinkRefs: []
+  name: DIM_ORDERS
+  overrideSQL: false
+  schema: ''
+  sqlType: '388'
+  type: sql
+  version: 1
+type: Node

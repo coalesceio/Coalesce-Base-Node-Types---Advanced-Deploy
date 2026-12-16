@@ -1,0 +1,169 @@
+fileVersion: 1
+id: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+name: STG_LINEITEM
+operation:
+  config:
+    asofColumn:
+      items:
+      - {}
+    asofJoin: true
+    asofJoinMain: false
+    asofJoinON: false
+    asofJoinUSING: false
+    clusterKey: false
+    clusterKeyConfig:
+      items:
+      - {}
+    clusterKeyConfigExpressions:
+      items:
+      - {}
+    clusterKeyExpressions: false
+    groupByAll: false
+    insertStrategy: INSERT
+    orderby: false
+    orderbycolumn:
+      items:
+      - {}
+    postSQL: ''
+    preSQL: ''
+    selectDistinct: false
+    testsEnabled: false
+    truncateBefore: true
+  database: ''
+  deployEnabled: true
+  description: All order lines. SUPPLIER_ID is NULL for line 7 (Unknown) and N/A for MAIL shipments (Not applicable).
+  isMultisource: false
+  locationName: TARGET_DB
+  materializationType: table
+  metadata:
+    appliedNodeTests: []
+    columns:
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: b850b102-5f33-562d-a87d-36bcb0d24240
+        stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      name: L_ORDERKEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: b35f828a-b6dd-4577-899a-6f3a600dbb95
+          stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 9aee21f9-ac08-5f53-9a10-31727fa42c4d
+        stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      name: L_LINENUMBER
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 13b1a8c8-0820-44f5-8b26-02f816d5bf36
+          stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: de3c53da-6951-56ca-bcff-8e28e7fe006b
+        stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+      config: {}
+      dataType: VARCHAR(20)
+      defaultValue: ''
+      description: ''
+      name: SUPPLIER_ID
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: ebbc6013-2f80-411c-ba4a-7c42f2f9b9cc
+          stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+        transform: CASE WHEN "LINEITEM"."L_LINENUMBER" = 7 THEN NULL WHEN "LINEITEM"."L_SHIPMODE" = 'MAIL' THEN 'N/A' ELSE TO_VARCHAR("LINEITEM"."L_SUPPKEY") END
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 489b89eb-8140-5e88-be69-75d1761d511b
+        stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+      config: {}
+      dataType: NUMBER(12,2)
+      defaultValue: ''
+      description: ''
+      name: L_QUANTITY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 2377d9e8-5060-4f02-8686-5d12a3a7ec22
+          stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 73a9e9ba-9f8e-5829-8bc9-d538e035006b
+        stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+      config: {}
+      dataType: NUMBER(12,2)
+      defaultValue: ''
+      description: ''
+      name: L_EXTENDEDPRICE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: f3a4920f-f82a-450f-8236-9aa09510396b
+          stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: bf80f820-d4c6-5826-b19f-93e4e944af5a
+        stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+      config: {}
+      dataType: DATE
+      defaultValue: ''
+      description: ''
+      name: L_SHIPDATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 7f435bd6-2559-430e-ab9e-e4a3bf2a4bdd
+          stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+        transform: ''
+    cteString: ''
+    enabledColumnTestIDs: []
+    sourceMapping:
+    - aliases:
+        LINEITEM: a2593be0-7b5c-47c3-8c33-8b84abace554
+      customSQL:
+        customSQL: ''
+      dependencies:
+      - locationName: SOURCE_DATA
+        nodeName: LINEITEM
+      join:
+        joinCondition: FROM {{ ref('SOURCE_DATA', 'LINEITEM') }} "LINEITEM"
+      name: STG_LINEITEM
+      noLinkRefs: []
+  name: STG_LINEITEM
+  overrideSQL: false
+  schema: ''
+  sqlType: '179'
+  type: sql
+  version: 1
+type: Node

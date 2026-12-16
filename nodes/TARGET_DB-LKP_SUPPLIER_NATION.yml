@@ -1,0 +1,133 @@
+fileVersion: 1
+id: 08634a2a-73c5-520b-98ed-10f4e7a4304b
+name: LKP_SUPPLIER_NATION
+operation:
+  config:
+    asofColumn:
+      items:
+      - {}
+    asofJoin: true
+    asofJoinMain: false
+    asofJoinON: false
+    asofJoinUSING: false
+    clusterKey: false
+    clusterKeyConfig:
+      items:
+      - {}
+    clusterKeyConfigExpressions:
+      items:
+      - {}
+    clusterKeyExpressions: false
+    groupByAll: false
+    insertStrategy: INSERT
+    orderby: false
+    orderbycolumn:
+      items:
+      - {}
+    postSQL: ''
+    preSQL: ''
+    selectDistinct: false
+    testsEnabled: false
+    truncateBefore: true
+  database: ''
+  deployEnabled: true
+  description: Lookup view for the partial key dimension.
+  isMultisource: false
+  locationName: TARGET_DB
+  materializationType: view
+  metadata:
+    appliedNodeTests: []
+    columns:
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 72aee038-c86a-510f-8600-4e2050ca6763
+        stepCounter: 08634a2a-73c5-520b-98ed-10f4e7a4304b
+      config: {}
+      dataType: NUMBER
+      defaultValue: ''
+      description: ''
+      name: DIM_SUPPLIER_NATION_KEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 1c4cf835-29fc-5fab-b383-2ba532281570
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 9995daa0-9677-584d-a4e6-f8660b98cb10
+        stepCounter: 08634a2a-73c5-520b-98ed-10f4e7a4304b
+      config: {}
+      dataType: VARCHAR(20)
+      defaultValue: ''
+      description: ''
+      name: SUPPLIER_ID
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 1349980e-c1c8-5546-b24f-f01b094888c4
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: f2efcbb7-0d11-57c0-abae-e09c8a692051
+        stepCounter: 08634a2a-73c5-520b-98ed-10f4e7a4304b
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      name: S_NATIONKEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 04e0e618-2436-5dee-a0a7-395e01c6fee9
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 5e1d4e52-6ab4-5781-8f74-f6c86c12818c
+        stepCounter: 08634a2a-73c5-520b-98ed-10f4e7a4304b
+      config: {}
+      dataType: BOOLEAN
+      defaultValue: ''
+      description: ''
+      name: INFERRED_MEMBER_FLAG
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 60a91bc3-cd0c-5eab-96fb-beae8979285f
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        transform: ''
+    cteString: ''
+    enabledColumnTestIDs: []
+    sourceMapping:
+    - aliases:
+        DIM_SUPPLIER_NATION: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+      customSQL:
+        customSQL: ''
+      dependencies:
+      - locationName: TARGET_DB
+        nodeName: DIM_SUPPLIER_NATION
+      join:
+        joinCondition: "FROM {{ ref('TARGET_DB', 'DIM_SUPPLIER_NATION') }} \"DIM_SUPPLIER_NATION\"\n/* One row per supplier: real row preferred over the partial key placeholder */\nQUALIFY ROW_NUMBER() OVER (PARTITION BY \"DIM_SUPPLIER_NATION\".\"SUPPLIER_ID\"\n                           ORDER BY \"DIM_SUPPLIER_NATION\".\"INFERRED_MEMBER_FLAG\",\n                                    \"DIM_SUPPLIER_NATION\".\"DIM_SUPPLIER_NATION_KEY\" DESC) = 1"
+      name: LKP_SUPPLIER_NATION
+      noLinkRefs: []
+  name: LKP_SUPPLIER_NATION
+  overrideSQL: false
+  schema: ''
+  sqlType: '179'
+  type: sql
+  version: 1
+type: Node

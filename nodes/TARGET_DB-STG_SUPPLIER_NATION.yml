@@ -1,0 +1,118 @@
+fileVersion: 1
+id: 05655b23-f377-5b74-8c49-ffecd0e99b4f
+name: STG_SUPPLIER_NATION
+operation:
+  config:
+    asofColumn:
+      items:
+      - {}
+    asofJoin: true
+    asofJoinMain: false
+    asofJoinON: false
+    asofJoinUSING: false
+    clusterKey: false
+    clusterKeyConfig:
+      items:
+      - {}
+    clusterKeyConfigExpressions:
+      items:
+      - {}
+    clusterKeyExpressions: false
+    groupByAll: false
+    insertStrategy: INSERT
+    orderby: false
+    orderbycolumn:
+      items:
+      - {}
+    postSQL: ''
+    preSQL: ''
+    selectDistinct: false
+    testsEnabled: false
+    truncateBefore: true
+  database: ''
+  deployEnabled: true
+  description: Supplier with nation; business key (SUPPLIER_ID, S_NATIONKEY) for the partial key example.
+  isMultisource: false
+  locationName: TARGET_DB
+  materializationType: table
+  metadata:
+    appliedNodeTests: []
+    columns:
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 551b493d-e143-58c6-9c4f-50561947eeda
+        stepCounter: 05655b23-f377-5b74-8c49-ffecd0e99b4f
+      config: {}
+      dataType: VARCHAR(20)
+      defaultValue: ''
+      description: ''
+      name: SUPPLIER_ID
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: f8596cb2-f2e7-4eb3-b757-555e82291585
+          stepCounter: fd0ba725-4921-469b-839b-49d4d67a733c
+        transform: TO_VARCHAR("SUPPLIER"."S_SUPPKEY")
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: cd297183-d4d5-56d7-be11-95e9464ba4c8
+        stepCounter: 05655b23-f377-5b74-8c49-ffecd0e99b4f
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      name: S_NATIONKEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 7d69eb87-b473-45c9-9e81-9c8a99bda157
+          stepCounter: fd0ba725-4921-469b-839b-49d4d67a733c
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: ac916cac-1fd6-537a-9596-c277af714223
+        stepCounter: 05655b23-f377-5b74-8c49-ffecd0e99b4f
+      config: {}
+      dataType: VARCHAR(25)
+      defaultValue: ''
+      description: ''
+      name: N_NAME
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: afb699ee-4490-44fa-8fb0-6de50617a15d
+          stepCounter: 029515f7-6cfa-4a71-9bc3-a61a6b8df248
+        transform: ''
+    cteString: ''
+    enabledColumnTestIDs: []
+    sourceMapping:
+    - aliases:
+        NATION: 029515f7-6cfa-4a71-9bc3-a61a6b8df248
+        SUPPLIER: fd0ba725-4921-469b-839b-49d4d67a733c
+      customSQL:
+        customSQL: ''
+      dependencies:
+      - locationName: SOURCE_DATA
+        nodeName: SUPPLIER
+      - locationName: SOURCE_DATA
+        nodeName: NATION
+      join:
+        joinCondition: "FROM {{ ref('SOURCE_DATA', 'SUPPLIER') }} \"SUPPLIER\"\nJOIN {{ ref('SOURCE_DATA', 'NATION') }} \"NATION\"\n  ON \"SUPPLIER\".\"S_NATIONKEY\" = \"NATION\".\"N_NATIONKEY\"\n/* Late arrival simulation */\nWHERE MOD(\"SUPPLIER\".\"S_SUPPKEY\", 10) < {{ parameters.dim_arrival_decile | default(8) }}"
+      name: STG_SUPPLIER_NATION
+      noLinkRefs: []
+  name: STG_SUPPLIER_NATION
+  overrideSQL: false
+  schema: ''
+  sqlType: '179'
+  type: sql
+  version: 1
+type: Node

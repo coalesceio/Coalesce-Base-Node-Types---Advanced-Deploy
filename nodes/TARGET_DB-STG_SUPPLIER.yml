@@ -1,0 +1,119 @@
+fileVersion: 1
+id: bed2fca4-56ea-5694-8b7d-ffc18dc97ce6
+name: STG_SUPPLIER
+operation:
+  config:
+    asofColumn:
+      items:
+      - {}
+    asofJoin: true
+    asofJoinMain: false
+    asofJoinON: false
+    asofJoinUSING: false
+    clusterKey: false
+    clusterKeyConfig:
+      items:
+      - {}
+    clusterKeyConfigExpressions:
+      items:
+      - {}
+    clusterKeyExpressions: false
+    groupByAll: false
+    insertStrategy: INSERT
+    orderby: false
+    orderbycolumn:
+      items:
+      - {}
+    postSQL: ''
+    preSQL: ''
+    selectDistinct: false
+    testsEnabled: false
+    truncateBefore: true
+  database: ''
+  deployEnabled: true
+  description: Suppliers that have arrived. Key is VARCHAR so that N/A can be a key value.
+  isMultisource: false
+  locationName: TARGET_DB
+  materializationType: table
+  metadata:
+    appliedNodeTests: []
+    columns:
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 76b0ce87-3648-50ea-a4b2-889886589f01
+        stepCounter: bed2fca4-56ea-5694-8b7d-ffc18dc97ce6
+      config: {}
+      dataType: VARCHAR(20)
+      defaultValue: ''
+      description: ''
+      name: SUPPLIER_ID
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: f8596cb2-f2e7-4eb3-b757-555e82291585
+          stepCounter: fd0ba725-4921-469b-839b-49d4d67a733c
+        transform: TO_VARCHAR("SUPPLIER"."S_SUPPKEY")
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 46ad546b-e5b3-5a84-a9bd-a8d198521d87
+        stepCounter: bed2fca4-56ea-5694-8b7d-ffc18dc97ce6
+      config: {}
+      dataType: VARCHAR(25)
+      defaultValue: ''
+      description: ''
+      name: S_NAME
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: d2edc4c3-87c2-4ef4-8e1a-b7094e340dbe
+          stepCounter: fd0ba725-4921-469b-839b-49d4d67a733c
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 183e395f-0da8-5fcd-8110-d5b85e9a88a3
+        stepCounter: bed2fca4-56ea-5694-8b7d-ffc18dc97ce6
+      config: {}
+      dataType: NUMBER(12,2)
+      defaultValue: ''
+      description: ''
+      name: S_ACCTBAL
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 1c7909af-c677-4d4c-8a91-4d05c044af13
+          stepCounter: fd0ba725-4921-469b-839b-49d4d67a733c
+        transform: ''
+    cteString: ''
+    enabledColumnTestIDs: []
+    sourceMapping:
+    - aliases:
+        SUPPLIER: fd0ba725-4921-469b-839b-49d4d67a733c
+      customSQL:
+        customSQL: ''
+      dependencies:
+      - locationName: SOURCE_DATA
+        nodeName: SUPPLIER
+      join:
+        joinCondition: 'FROM {{ ref(''SOURCE_DATA'', ''SUPPLIER'') }} "SUPPLIER"
+
+          /* Late arrival simulation */
+
+          WHERE MOD("SUPPLIER"."S_SUPPKEY", 10) < {{ parameters.dim_arrival_decile | default(8) }}'
+      name: STG_SUPPLIER
+      noLinkRefs: []
+  name: STG_SUPPLIER
+  overrideSQL: false
+  schema: ''
+  sqlType: '179'
+  type: sql
+  version: 1
+type: Node

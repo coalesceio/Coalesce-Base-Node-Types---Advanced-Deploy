@@ -1,0 +1,304 @@
+fileVersion: 1
+id: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+name: DIM_SUPPLIER
+operation:
+  config:
+    clusterKey: false
+    clusterKeyConfig:
+      items:
+      - {}
+    clusterKeyConfigExpressions:
+      items:
+      - {}
+    clusterKeyExpressions: false
+    customZeroKeyValues:
+      items:
+      - {}
+    deleteStrategy: NO DELETE
+    excludeMergeList:
+      items:
+      - excludeColName:
+          columnCounter: 4313b9aa-ad75-5645-90b9-ec20a5b0ed86
+          stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      - excludeColName:
+          columnCounter: bf28c0cb-a415-5b2f-9a57-8ceb063de6ad
+          stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+    excludeMergeToggle: true
+    groupByAll: false
+    insertStrategy: UNION ALL
+    insertZeroKey: true
+    insertZeroKeyAdvanced: false
+    insertZeroKeyBol: 'FALSE'
+    insertZeroKeyDate: 01-01-1900
+    insertZeroKeyStr: UNKNOWN
+    insertZeroKeySurrogateKey: '-1'
+    insertZeroKeyTimestamp: '1900-01-01 00:00:00.000'
+    lastModifiedComparison: false
+    orderby: false
+    orderbycolumn:
+      items:
+      - {}
+    postSQL: "/* Kimball special-purpose rows: -2 Not applicable, -3 Not yet available */\nMERGE INTO {{ ref_no_link('TARGET_DB', 'DIM_SUPPLIER') }} T\nUSING (SELECT -2 AS SK, 'N/A' AS SUPPLIER_ID, 'NOT APPLICABLE' AS S_NAME\n       UNION ALL SELECT -3 AS SK, 'NOT YET AVAILABLE' AS SUPPLIER_ID, 'NOT YET AVAILABLE' AS S_NAME) S\nON T.DIM_SUPPLIER_KEY = S.SK\nWHEN NOT MATCHED THEN INSERT\n  (DIM_SUPPLIER_KEY, SUPPLIER_ID, S_NAME, INFERRED_MEMBER_FLAG,\n   SYSTEM_VERSION, SYSTEM_CURRENT_FLAG, SYSTEM_START_DATE, SYSTEM_END_DATE, SYSTEM_CREATE_DATE, SYSTEM_UPDATE_DATE)\nVALUES (S.SK, S.SUPPLIER_ID, S.S_NAME, FALSE,\n        1, 'Y', CAST('1900-01-01 00:00:00' AS TIMESTAMP), CAST('2999-12-31 00:00:00' AS TIMESTAMP),\n        CAST(CURRENT_TIMESTAMP AS TIMESTAMP), CAST(CURRENT_TIMESTAMP AS TIMESTAMP))"
+    preSQL: ''
+    primary: false
+    primaryKeyCol:
+      items:
+      - {}
+    primaryKeyName: ''
+    selectDistinct: false
+    testsEnabled: false
+    truncateBefore: false
+    type2Dimension: false
+    updateStrategy: MERGE
+  database: ''
+  deployEnabled: true
+  description: Type 1 supplier dimension. Inferred members are resolved by the normal merge (flag transform FALSE); audit columns excluded from merge.
+  isMultisource: false
+  locationName: TARGET_DB
+  materializationType: table
+  metadata:
+    appliedNodeTests: []
+    columns:
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: e3d4740f-4c77-52a6-b7b8-98fc438fe841
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: NUMBER
+      defaultValue: ''
+      description: ''
+      isSurrogateKey: true
+      name: DIM_SUPPLIER_KEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 15af4eb2-e0f2-5636-957d-5670be10766a
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: VARCHAR(20)
+      defaultValue: ''
+      description: ''
+      isBusinessKey: true
+      name: SUPPLIER_ID
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 76b0ce87-3648-50ea-a4b2-889886589f01
+          stepCounter: bed2fca4-56ea-5694-8b7d-ffc18dc97ce6
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: b3d37bff-eec5-5578-ad3f-68d87ddc9ae5
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: VARCHAR(25)
+      defaultValue: ''
+      description: ''
+      name: S_NAME
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 46ad546b-e5b3-5a84-a9bd-a8d198521d87
+          stepCounter: bed2fca4-56ea-5694-8b7d-ffc18dc97ce6
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: bb0b51ba-74fd-5e29-b849-f5e42ca664bb
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: NUMBER(12,2)
+      defaultValue: ''
+      description: ''
+      name: S_ACCTBAL
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 183e395f-0da8-5fcd-8110-d5b85e9a88a3
+          stepCounter: bed2fca4-56ea-5694-8b7d-ffc18dc97ce6
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: a6e5e50c-2658-56b8-a2f6-f2fb5a79b7df
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: BOOLEAN
+      defaultValue: ''
+      description: ''
+      name: INFERRED_MEMBER_FLAG
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: 'FALSE'
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 4313b9aa-ad75-5645-90b9-ec20a5b0ed86
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: VARCHAR(100)
+      defaultValue: ''
+      description: ''
+      name: INFERRED_BY_NODE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: 'NULL'
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: bf28c0cb-a415-5b2f-9a57-8ceb063de6ad
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: TIMESTAMP_NTZ
+      defaultValue: ''
+      description: ''
+      name: INFERRED_CREATED_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: 'NULL'
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 0e3cce12-3755-5243-ae1c-8be912d8cc3d
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: NUMBER
+      defaultValue: ''
+      description: ''
+      isSystemVersion: true
+      name: SYSTEM_VERSION
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 4c31039b-70f3-5654-b8ea-bc0221bf2d53
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: VARCHAR
+      defaultValue: ''
+      description: ''
+      isSystemCurrentFlag: true
+      name: SYSTEM_CURRENT_FLAG
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 4286032d-7f57-52e1-97c5-1a9a55f1cbc2
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemStartDate: true
+      name: SYSTEM_START_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 916084ec-cef9-5646-92d1-fc3993b36192
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemEndDate: true
+      name: SYSTEM_END_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST('2999-12-31 00:00:00' AS TIMESTAMP)
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 68c24f4e-5efb-5b1e-92f6-a35acded88fb
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemCreateDate: true
+      name: SYSTEM_CREATE_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 03cd3e11-2de3-5d3e-99b5-eec48532bb48
+        stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemUpdateDate: true
+      name: SYSTEM_UPDATE_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+    cteString: ''
+    enabledColumnTestIDs: []
+    sourceMapping:
+    - aliases:
+        STG_SUPPLIER: bed2fca4-56ea-5694-8b7d-ffc18dc97ce6
+      customSQL:
+        customSQL: ''
+      dependencies:
+      - locationName: TARGET_DB
+        nodeName: STG_SUPPLIER
+      join:
+        joinCondition: FROM {{ ref('TARGET_DB', 'STG_SUPPLIER') }} "STG_SUPPLIER"
+      name: DIM_SUPPLIER
+      noLinkRefs: []
+  name: DIM_SUPPLIER
+  overrideSQL: false
+  schema: ''
+  sqlType: '388'
+  type: sql
+  version: 1
+type: Node

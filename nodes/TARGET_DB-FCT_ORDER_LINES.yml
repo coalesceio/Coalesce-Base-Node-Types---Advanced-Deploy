@@ -1,0 +1,320 @@
+fileVersion: 1
+id: 09717230-3591-572c-8090-3944c7c5f9b9
+name: FCT_ORDER_LINES
+operation:
+  config:
+    clusterKey: false
+    clusterKeyConfig:
+      items:
+      - {}
+    clusterKeyConfigExpressions:
+      items:
+      - {}
+    clusterKeyExpressions: false
+    excludeMergeList:
+      items:
+      - {}
+    excludeMergeToggle: false
+    groupByAll: false
+    inferredAuditColumns: true
+    inferredByColumn: INFERRED_BY_NODE
+    inferredDateColumn: INFERRED_CREATED_DATE
+    inferredFlagColumn: INFERRED_MEMBER_FLAG
+    inferredFlagValue: 'TRUE'
+    inferredMemberMapping:
+      items:
+      - dimColumn: O_ORDERKEY
+        dimension: TARGET_DB.DIM_ORDERS
+        expr: '"STG_LINEITEM"."L_ORDERKEY"'
+        role: KEY
+      - dimColumn: O_ORDERSTATUS
+        dimension: TARGET_DB.DIM_ORDERS
+        expr: '''?'''
+        role: VALUE
+      - dimColumn: O_ORDERPRIORITY
+        dimension: TARGET_DB.DIM_ORDERS
+        expr: '''N/A'''
+        role: VALUE
+      - dimColumn: O_ORDERDATE
+        dimension: TARGET_DB.DIM_ORDERS
+        expr: '''1900-01-01'''
+        role: VALUE
+      - dimColumn: SUPPLIER_ID
+        dimension: TARGET_DB.DIM_SUPPLIER
+        expr: '"STG_LINEITEM"."SUPPLIER_ID"'
+        role: KEY
+      - dimColumn: S_NAME
+        dimension: TARGET_DB.DIM_SUPPLIER
+        expr: '''N/A'''
+        role: VALUE
+      - dimColumn: SUPPLIER_ID
+        dimension: TARGET_DB.DIM_SUPPLIER_NATION
+        expr: '"STG_LINEITEM"."SUPPLIER_ID"'
+        role: KEY
+      - dimColumn: S_NATIONKEY
+        dimension: TARGET_DB.DIM_SUPPLIER_NATION
+        expr: '-1'
+        role: VALUE
+      - dimColumn: N_NAME
+        dimension: TARGET_DB.DIM_SUPPLIER_NATION
+        expr: '''N/A'''
+        role: VALUE
+    inferredMembers: true
+    inferredStartDate: '1900-01-01 00:00:00'
+    inferredSystemColumns: true
+    insertStrategy: UNION ALL
+    lastModifiedComparison: false
+    lookbackdays: '0'
+    mergeDeleteStrategy: NO DELETES
+    orderby: false
+    orderbycolumn:
+      items:
+      - {}
+    postSQL: ''
+    preSQL: ''
+    primary: false
+    primaryKeyCol:
+      items:
+      - {}
+    primaryKeyName: ''
+    selectDistinct: false
+    softDeleteStrategy: false
+    testsEnabled: false
+    truncateBefore: false
+  database: ''
+  deployEnabled: true
+  description: Order line fact. Late Arriving Dimensions inserts inferred members into DIM_ORDERS, DIM_SUPPLIER and DIM_SUPPLIER_NATION before the merge.
+  isMultisource: false
+  locationName: TARGET_DB
+  materializationType: table
+  metadata:
+    appliedNodeTests: []
+    columns:
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 35a46e77-a503-562c-aefd-fb71d94344e5
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      isBusinessKey: true
+      name: L_ORDERKEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: b850b102-5f33-562d-a87d-36bcb0d24240
+          stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 010a80db-8e5a-5036-886d-a22b3fc397c3
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      isBusinessKey: true
+      name: L_LINENUMBER
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 9aee21f9-ac08-5f53-9a10-31727fa42c4d
+          stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 0851dc8c-47f8-5d7f-b06d-42414fd97fe7
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: VARCHAR(20)
+      defaultValue: ''
+      description: ''
+      name: SUPPLIER_ID
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: de3c53da-6951-56ca-bcff-8e28e7fe006b
+          stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: b2f65734-8937-5076-9eb4-f8004f309f2a
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: NUMBER
+      defaultValue: ''
+      description: ''
+      name: ORDER_KEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 81936b73-cd6c-50ac-acf0-78256c5d5b38
+          stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+        transform: CASE WHEN "STG_LINEITEM"."L_ORDERKEY" IS NULL THEN -1 ELSE COALESCE("DIM_ORDERS"."DIM_ORDERS_KEY", -3) END
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: bac457cf-a851-57fb-a8d7-2bf405c39a8f
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: NUMBER
+      defaultValue: ''
+      description: ''
+      name: SUPPLIER_KEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: e3d4740f-4c77-52a6-b7b8-98fc438fe841
+          stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+        transform: CASE WHEN "STG_LINEITEM"."SUPPLIER_ID" IS NULL THEN -1 ELSE COALESCE("DIM_SUPPLIER"."DIM_SUPPLIER_KEY", -3) END
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 6e24d764-fcdb-518a-b9e7-5aa1c9c0f18c
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: NUMBER
+      defaultValue: ''
+      description: ''
+      name: SUPPLIER_NATION_KEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 72aee038-c86a-510f-8600-4e2050ca6763
+          stepCounter: 08634a2a-73c5-520b-98ed-10f4e7a4304b
+        transform: CASE WHEN "STG_LINEITEM"."SUPPLIER_ID" IS NULL THEN -1 ELSE COALESCE("LKP_SUPPLIER_NATION"."DIM_SUPPLIER_NATION_KEY", -3) END
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 8fb22bfd-9e62-5da0-a16b-737e4850961a
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: NUMBER(12,2)
+      defaultValue: ''
+      description: ''
+      name: L_QUANTITY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 489b89eb-8140-5e88-be69-75d1761d511b
+          stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 2ad2756b-405c-5d34-9173-19dc95dd7ba1
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: NUMBER(12,2)
+      defaultValue: ''
+      description: ''
+      name: L_EXTENDEDPRICE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 73a9e9ba-9f8e-5829-8bc9-d538e035006b
+          stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 768c496b-14d6-5e34-a2d4-3dceca03c752
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: DATE
+      defaultValue: ''
+      description: ''
+      name: L_SHIPDATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: bf80f820-d4c6-5826-b19f-93e4e944af5a
+          stepCounter: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: abdfa748-5a7e-57cc-a29f-9bc0da846ff2
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemCreateDate: true
+      name: SYSTEM_CREATE_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: a1609d89-756f-5920-8463-4bd7057f0d30
+        stepCounter: 09717230-3591-572c-8090-3944c7c5f9b9
+      config: {}
+      dataType: TIMESTAMP
+      defaultValue: ''
+      description: ''
+      isSystemUpdateDate: true
+      name: SYSTEM_UPDATE_DATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences: []
+        transform: CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+    cteString: ''
+    enabledColumnTestIDs: []
+    sourceMapping:
+    - aliases:
+        DIM_ORDERS: 25437847-cf53-5e44-849d-7d31da9bdb2b
+        DIM_SUPPLIER: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+        LKP_SUPPLIER_NATION: 08634a2a-73c5-520b-98ed-10f4e7a4304b
+        STG_LINEITEM: f94e3d86-43f5-5580-a5ef-a67ed952e51f
+      customSQL:
+        customSQL: ''
+      dependencies:
+      - locationName: TARGET_DB
+        nodeName: STG_LINEITEM
+      - locationName: TARGET_DB
+        nodeName: DIM_ORDERS
+      - locationName: TARGET_DB
+        nodeName: DIM_SUPPLIER
+      - locationName: TARGET_DB
+        nodeName: LKP_SUPPLIER_NATION
+      join:
+        joinCondition: "FROM {{ ref('TARGET_DB', 'STG_LINEITEM') }} \"STG_LINEITEM\"\nLEFT JOIN {{ ref('TARGET_DB', 'DIM_ORDERS') }} \"DIM_ORDERS\"\n  ON \"STG_LINEITEM\".\"L_ORDERKEY\" = \"DIM_ORDERS\".\"O_ORDERKEY\" AND \"DIM_ORDERS\".\"SYSTEM_CURRENT_FLAG\" = 'Y'\nLEFT JOIN {{ ref('TARGET_DB', 'DIM_SUPPLIER') }} \"DIM_SUPPLIER\"\n  ON \"STG_LINEITEM\".\"SUPPLIER_ID\" = \"DIM_SUPPLIER\".\"SUPPLIER_ID\" AND \"DIM_SUPPLIER\".\"SYSTEM_CURRENT_FLAG\" = 'Y'\nLEFT JOIN {{ ref('TARGET_DB', 'LKP_SUPPLIER_NATION') }} \"LKP_SUPPLIER_NATION\"\n  ON \"STG_LINEITEM\".\"SUPPLIER_ID\" = \"LKP_SUPPLIER_NATION\".\"SUPPLIER_ID\""
+      name: FCT_ORDER_LINES
+      noLinkRefs: []
+  name: FCT_ORDER_LINES
+  overrideSQL: false
+  schema: ''
+  sqlType: '389'
+  type: sql
+  version: 1
+type: Node

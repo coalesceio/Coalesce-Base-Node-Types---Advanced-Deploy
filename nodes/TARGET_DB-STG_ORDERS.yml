@@ -1,0 +1,173 @@
+fileVersion: 1
+id: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+name: STG_ORDERS
+operation:
+  config:
+    asofColumn:
+      items:
+      - {}
+    asofJoin: true
+    asofJoinMain: false
+    asofJoinON: false
+    asofJoinUSING: false
+    clusterKey: false
+    clusterKeyConfig:
+      items:
+      - {}
+    clusterKeyConfigExpressions:
+      items:
+      - {}
+    clusterKeyExpressions: false
+    groupByAll: false
+    insertStrategy: INSERT
+    orderby: false
+    orderbycolumn:
+      items:
+      - {}
+    postSQL: ''
+    preSQL: ''
+    selectDistinct: false
+    testsEnabled: false
+    truncateBefore: true
+  database: ''
+  deployEnabled: true
+  description: Orders that have arrived (late arrival simulated with parameter dim_arrival_decile).
+  isMultisource: false
+  locationName: TARGET_DB
+  materializationType: table
+  metadata:
+    appliedNodeTests: []
+    columns:
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 570de1ce-7ac0-5395-9e9f-113903ef2170
+        stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      name: O_ORDERKEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: d3b19585-33fe-460f-8aeb-260c8e9091a3
+          stepCounter: f5d29225-9013-4696-955e-738c419e0eec
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: fcf9de4f-dfab-5096-b2e4-0b03c1195a49
+        stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+      config: {}
+      dataType: NUMBER(38,0)
+      defaultValue: ''
+      description: ''
+      name: O_CUSTKEY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 80fdbb29-3c97-4e8a-a215-c7b2f022e72c
+          stepCounter: f5d29225-9013-4696-955e-738c419e0eec
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: d3fdf432-e67e-5aa6-90b7-57a2e0cf6615
+        stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+      config: {}
+      dataType: VARCHAR(1)
+      defaultValue: ''
+      description: ''
+      name: O_ORDERSTATUS
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: d0f874d0-4723-4d1f-be50-a3e05868d7cb
+          stepCounter: f5d29225-9013-4696-955e-738c419e0eec
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: a0437178-618a-56db-b849-1f65353b9609
+        stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+      config: {}
+      dataType: NUMBER(12,2)
+      defaultValue: ''
+      description: ''
+      name: O_TOTALPRICE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: e14e58e1-e047-4591-83db-c8b477895edf
+          stepCounter: f5d29225-9013-4696-955e-738c419e0eec
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 7724f826-aec1-5f02-a7ae-29c5f84f5cfb
+        stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+      config: {}
+      dataType: DATE
+      defaultValue: ''
+      description: ''
+      name: O_ORDERDATE
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: 697c6292-e2cc-4765-ab53-3ca9780e4aaf
+          stepCounter: f5d29225-9013-4696-955e-738c419e0eec
+        transform: ''
+    - acceptedValues:
+        strictMatch: true
+        values: []
+      appliedColumnTests: {}
+      columnReference:
+        columnCounter: 731b8ba9-0b2c-5843-b1b2-86be438a7550
+        stepCounter: 6e72c05a-b4fa-59cf-9725-e14b946c17e8
+      config: {}
+      dataType: VARCHAR(15)
+      defaultValue: ''
+      description: ''
+      name: O_ORDERPRIORITY
+      nullable: true
+      sourceColumnReferences:
+      - columnReferences:
+        - columnCounter: d179b899-df5c-4584-a60d-6383529adb54
+          stepCounter: f5d29225-9013-4696-955e-738c419e0eec
+        transform: ''
+    cteString: ''
+    enabledColumnTestIDs: []
+    sourceMapping:
+    - aliases:
+        ORDERS: f5d29225-9013-4696-955e-738c419e0eec
+      customSQL:
+        customSQL: ''
+      dependencies:
+      - locationName: SOURCE_DATA
+        nodeName: ORDERS
+      join:
+        joinCondition: 'FROM {{ ref(''SOURCE_DATA'', ''ORDERS'') }} "ORDERS"
+
+          /* Late arrival simulation: only orders whose key ends in 0..(dim_arrival_decile-1) have "arrived" */
+
+          WHERE MOD("ORDERS"."O_ORDERKEY", 10) < {{ parameters.dim_arrival_decile | default(8) }}'
+      name: STG_ORDERS
+      noLinkRefs: []
+  name: STG_ORDERS
+  overrideSQL: false
+  schema: ''
+  sqlType: '179'
+  type: sql
+  version: 1
+type: Node
