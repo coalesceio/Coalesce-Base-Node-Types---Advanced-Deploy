@@ -197,7 +197,28 @@ metadata:
              - asc
            
         isRequired: true
-        enableIf: "{% if config.orderby %} true {% else %} false {% endif %}"    
+        enableIf: "{% if config.orderby %} true {% else %} false {% endif %}"   
+        
+      - type: toggleButton
+        attributeName: surrogateKeyOverride
+        displayName: Surrogate Key Override
+        default: false
+        enableIf: "{% if node.materializationType == 'table' or node.materializationType == 'transient table'%} true {% else %} false {% endif %}"
+
+      - displayName: Surrogate Key Start Value
+        attributeName: identityStart
+        type: textBox
+        default: "1"
+        isRequired: false
+        enableIf: "{% if config.surrogateKeyOverride %} true {% else %} false {% endif %}"
+
+      - displayName: Surrogate Key Increment
+        attributeName: identityIncrement
+        type: textBox
+        default: "1"
+        isRequired: false
+        enableIf: "{% if config.surrogateKeyOverride %} true {% else %} false {% endif %}"
+       
 
       - displayName: Pre-SQL
         attributeName: preSQL
