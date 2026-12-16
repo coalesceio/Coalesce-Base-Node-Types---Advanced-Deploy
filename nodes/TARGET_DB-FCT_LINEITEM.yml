@@ -23,13 +23,13 @@ operation:
     inferredFlagValue: "TRUE"
     inferredMemberMapping:
       items:
-        - dimColumn: ""
-          dimension: ""
-          expr: ""
+        - dimColumn: L_ORDERKEY
+          dimension: TARGET_DB.DIM_LINEITEM_TBL
+          expr: L_ORDERKEY
           role: KEY
     inferredMembers: true
     inferredStartDate: "1900-01-01 00:00:00"
-    inferredSystemColumns: false
+    inferredSystemColumns: true
     insertStrategy: UNION ALL
     lastModifiedComparison: false
     lookbackdays: 0
@@ -69,8 +69,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: b35f828a-b6dd-4577-899a-6f3a600dbb95
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: 024244ea-0c47-4719-b351-008bd86bb038
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -83,8 +83,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: bb6c54cd-3a86-4858-b9c0-9d3ef469585d
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: ee29bce9-2afb-4661-9cdd-fb1879a929dc
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -97,8 +97,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: ebbc6013-2f80-411c-ba4a-7c42f2f9b9cc
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: 03f4002c-0d80-471a-983a-2983876e516d
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -111,8 +111,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: 13b1a8c8-0820-44f5-8b26-02f816d5bf36
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: e6996e90-0488-4a77-82c0-ce0a95c23340
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -125,8 +125,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: 2377d9e8-5060-4f02-8686-5d12a3a7ec22
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: 57116bca-6b4c-4019-967d-d995f10fa606
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -139,8 +139,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: f3a4920f-f82a-450f-8236-9aa09510396b
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: 8a75473d-4715-465a-bfe6-6d20a9eb1985
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -153,8 +153,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: f79e0191-5899-47f6-94af-5936ab918c9d
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: fb1d7b27-c55f-43be-9228-8e272728f152
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -167,8 +167,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: f577fe7d-42d0-42b6-b64e-21d583647f2e
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: cb84aa75-3e28-4f22-b4c0-edd974ee6627
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -181,8 +181,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: 1a76caed-5b08-423f-bed5-42b17e7f7dcf
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: e7d36c32-8d9c-4ac5-b457-3603cdb16fd8
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -195,8 +195,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: 473d81bd-144d-4ba7-9425-e910e4602d78
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: 95028eb0-ad92-4870-8a23-49d48435bb64
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -209,8 +209,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: 7f435bd6-2559-430e-ab9e-e4a3bf2a4bdd
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: 8d8c0082-0703-47c8-a2f5-dd933d4ca423
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -223,8 +223,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: 45f85e50-74b4-4d00-b748-ef8b73855326
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: bcac4c81-ef86-4415-b86c-2ceff2911d27
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -237,8 +237,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: 4d5f8ba7-10cf-4c2e-b999-90e726a8637c
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: 27f4fe4e-eac8-487f-90ad-fa2d8c27d970
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -251,8 +251,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: 169de4f3-18ec-4676-bf8e-2256cd74a911
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: 5c32faaf-a212-4028-99d3-7aa613748910
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -265,8 +265,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: b9635eec-f2a4-48c5-8a28-661bf94c999e
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: ee1a4b75-399f-430b-b5a3-675ed1e1cf09
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -279,8 +279,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: e2331432-5cc9-4d98-bbfc-000a1a8e4716
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: aabe20e3-93cd-4ecf-a50e-35846ff075a0
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - appliedColumnTests: {}
         columnReference:
@@ -293,8 +293,8 @@ operation:
         nullable: true
         sourceColumnReferences:
           - columnReferences:
-              - columnCounter: ec3a6ffb-a31d-40bf-b685-a0e4151d018a
-                stepCounter: a2593be0-7b5c-47c3-8c33-8b84abace554
+              - columnCounter: c0ee7eb2-b648-4994-9b2a-2550333265df
+                stepCounter: 08cc4019-ec78-4abb-b4be-37762c34139b
             transform: ""
       - acceptedValues:
           strictMatch: true
@@ -334,14 +334,14 @@ operation:
     enabledColumnTestIDs: []
     sourceMapping:
       - aliases:
-          DIM_LINEITEM: 08cc4019-ec78-4abb-b4be-37762c34139b
+          DIM_LINEITEM_TBL: 08cc4019-ec78-4abb-b4be-37762c34139b
         customSQL:
           customSQL: ""
         dependencies:
           - locationName: TARGET_DB
-            nodeName: DIM_LINEITEM
+            nodeName: DIM_LINEITEM_TBL
         join:
-          joinCondition: FROM {{ ref('TARGET_DB', 'DIM_LINEITEM') }} "DIM_LINEITEM"
+          joinCondition: FROM {{ ref('TARGET_DB', 'DIM_LINEITEM_TBL') }} "DIM_LINEITEM_TBL"
         name: FCT_LINEITEM
         noLinkRefs: []
   name: FCT_LINEITEM

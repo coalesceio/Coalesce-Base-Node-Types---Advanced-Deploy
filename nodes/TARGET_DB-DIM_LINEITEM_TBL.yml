@@ -1,6 +1,6 @@
 fileVersion: 1
 id: 08cc4019-ec78-4abb-b4be-37762c34139b
-name: DIM_LINEITEM
+name: DIM_LINEITEM_TBL
 operation:
   config:
     clusterKey: false
@@ -78,6 +78,7 @@ operation:
         config: {}
         dataType: NUMBER(38,0)
         description: ""
+        isBusinessKey: true
         name: L_ORDERKEY
         nullable: true
         sourceColumnReferences:
@@ -423,9 +424,9 @@ operation:
             nodeName: LINEITEM
         join:
           joinCondition: FROM {{ ref('SOURCE_DATA', 'LINEITEM') }} "LINEITEM"
-        name: DIM_LINEITEM
+        name: DIM_LINEITEM_TBL
         noLinkRefs: []
-  name: DIM_LINEITEM
+  name: DIM_LINEITEM_TBL
   overrideSQL: false
   schema: ""
   sqlType: "388"
