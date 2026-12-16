@@ -1158,7 +1158,7 @@ END
        {%- if varUpdateStrategy == 'MERGE' -%}
 
             {# Create a list of column names to exclude from the merge update, if the feature is enabled #}
-            {%- if config.excludeMergeToggle and config.lastModifiedCompToggle == false %}
+            {%- if config.excludeMergeToggle and not (config.lastModifiedComparison | default(false)) %}
                 {%- set excludeColList = config.excludeMergeList.get('items', [])
                                         | map(attribute='excludeColName.name')
                                         | list %}
