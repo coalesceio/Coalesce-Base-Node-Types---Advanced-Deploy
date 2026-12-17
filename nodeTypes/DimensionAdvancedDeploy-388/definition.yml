@@ -337,7 +337,7 @@ metadata:
       items:
       - type: label
         attributeName: l_specialMembers
-        displayName: "Special member rows (Kimball): one row per column per surrogate key, e.g. -2 Not Applicable, -3 Not Yet Available. Rows are inserted if missing and refreshed when values change; unlisted columns are NULL, system columns get defaults. Text values are quoted automatically; enter NULL for null."
+        displayName: "Special member rows (Kimball): one row per column per surrogate key, e.g. -2 Not Applicable, -3 Not Yet Available. Rows are inserted if missing and refreshed when values change; unlisted columns are NULL, system columns get defaults. Text values are quoted automatically; enter NULL for null. Inferred Member Flag Column: set to FALSE on special rows; rows where it is TRUE are inferred members, never deleted, and with Update Inferred Members In Place they are completed in the same MERGE without a new version."
         enableIf: "{% if config.lateArrivingDimensions and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
 
       - type: tabular
@@ -364,10 +364,29 @@ metadata:
         enableIf: "{% if config.lateArrivingDimensions and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
 
       - type: columnDropdownSelector
-        displayName: Inferred Member Flag Column (set to FALSE / 'N' on special rows)
+        displayName: Inferred Member Flag Column
         attributeName: specialMemberFlagColumn
         isRequired: false
         enableIf: "{% if config.lateArrivingDimensions and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
+
+      - type: toggleButton
+        displayName: Update Inferred Members In Place (Type 2, MERGE)
+        attributeName: updateInferredInPlace
+        default: false
+        enableIf: "{% if config.lateArrivingDimensions and config.updateStrategy | default('MERGE') == 'MERGE' and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
+
+      - type: tabular
+        displayName: Preserve Columns (e.g. audit columns written by the Fact)
+        attributeName: inferredPreserveColumns
+        columns:
+
+        -  type: columnDropdownSelector
+           displayName: Column
+           attributeName: preserveColumn
+           isRequired: false
+
+        isRequired: false
+        enableIf: "{% if config.lateArrivingDimensions and config.updateInferredInPlace and config.updateStrategy | default('MERGE') == 'MERGE' and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
 
       enableIf: "{% if config.lateArrivingDimensions and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
 

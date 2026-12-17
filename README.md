@@ -748,7 +748,9 @@ WHEN NOT MATCHED THEN INSERT (...) VALUES (...)
 | **Setting** | **Description** |
 |---|---|
 | **Special Member Records** | One row per column per special member.<br/>**Surrogate Key Value**: e.g. `-2`<br/>**Column**: the dimension column to set<br/>**Value**: the literal value. Text values are quoted automatically (enter `N/A`, not `'N/A'`), date and timestamp values are cast to the column type, numbers and booleans are used as entered, `NULL` or empty means NULL. A value that already starts with `'` is used as entered. |
-| **Inferred Member Flag Column** | Optional. The column is set to FALSE (or `'N'` when it is not BOOLEAN) on special rows, unless a value is listed for it. |
+| **Inferred Member Flag Column** | Optional. The column is set to FALSE (or `'N'` when it is not BOOLEAN) on special rows, unless a value is listed for it. Rows where it is TRUE (`TRUE`, `'Y'`, `'TRUE'`, `1`) are inferred members: a hard or soft **Delete Strategy** never deletes them. |
+| **Update Inferred Members In Place (Type 2, MERGE)** | Toggle: True/False. When the real record arrives, the inferred row is completed in the **same MERGE** as the Type 2 load: same surrogate key and version, no new version, flag set to FALSE. Needs the Inferred Member Flag Column. Type 1 dimensions do this already in their normal merge. |
+| **Preserve Columns** | Columns that keep their dimension value when an inferred row is completed and in later non-Type 2 updates, e.g. INFERRED_BY_NODE and INFERRED_CREATED_DATE written by the Fact. |
 
 Columns that are not listed are NULL. System columns get fixed values: version 1, current flag `'Y'`, start date `1900-01-01`, end date `2999-12-31`, create and update date the current timestamp.
 
@@ -758,6 +760,26 @@ Rules:
 * With a hard or soft **Delete Strategy**, special member rows are never deleted or expired (as for the zero key).
 * The node raises error -20102 at run time if a row has no surrogate key value or column, if the surrogate key column itself is listed, if a column is listed twice for the same key, or if a key equals the zero key.
 * The business key value of a special row (e.g. `N/A`) should be one that the source never delivers for a real member; otherwise the main load updates the special row.
+
+**Update Inferred Members In Place.** Without it, a Type 2 dimension treats the real record as a change (`'?'` → `'F'` in a change tracking column): it expires the inferred row and inserts a new version with a new surrogate key, so the facts that were loaded early stay linked to the placeholder. With it, the Type 2 MERGE gets one more row set, and the other row sets skip inferred rows:
+
+```sql
+MERGE INTO <dimension> "TGT" USING (
+    ... 'INSERT_INITAL_VERSION_ROWS' ...                                -- new keys
+    UNION ALL ... 'INSERT_NEW_VERSION_ROWS'  ... AND NOT <inferred>   -- real Type 2 changes
+    UNION ALL ... 'update_expired_version_rows' ... AND NOT <inferred>
+    UNION ALL SELECT <source values>, "DIM".<version, start, end, create, preserved columns>, FALSE AS <flag>,
+                     'UPDATE_INFERRED_ROWS' AS "DML_OPERATION"
+              FROM <source> INNER JOIN <dimension> "DIM" ON <business key>
+              WHERE "DIM".<current flag> = 'Y' AND <inferred>
+    UNION ALL ... 'UPDATE_NON_TYPE2_ROWS' ... AND NOT <inferred>
+) "SRC"
+ON <business key> AND "TGT".<version> = "SRC".<version>
+WHEN MATCHED AND "SRC"."DML_OPERATION" = 'UPDATE_INFERRED_ROWS' THEN UPDATE SET <all columns except keys, version, start and create date, preserved columns>
+...
+```
+
+`<inferred>` is `COALESCE(TRY_TO_BOOLEAN(TO_VARCHAR("DIM".<flag column>)), FALSE)`. This replaces a Pre-SQL UPDATE of the inferred rows. It applies to the MERGE update strategy only.
 
 Example (DIM_SUPPLIER):
 
@@ -855,7 +877,7 @@ Keys that already exist in the dimension, including an `N/A` member inserted bef
 
 > 📘 **Dimension side**
 >
-> Kimball expects the dimension load to overwrite an inferred row in place (same surrogate key, no new Type 2 version) when the real record arrives, and to never delete inferred rows. Until the Dimension node supports this, use a dimension without **Truncate Before** and without a hard or soft delete strategy. Special member rows (-2, -3, ...) can be maintained by the Dimension node itself: see [Dimension Late Arriving Dimensions](#dimension-advanced-deploy-late-arriving-dimensions).
+> Kimball expects the dimension load to overwrite an inferred row in place (same surrogate key, no new Type 2 version) when the real record arrives, and to never delete inferred rows. The Dimension node does both with **Late Arriving Dimensions** (Inferred Member Flag Column, Update Inferred Members In Place for Type 2) and also maintains special member rows (-2, -3, ...): see [Dimension Late Arriving Dimensions](#dimension-advanced-deploy-late-arriving-dimensions). Do not use **Truncate Before** on such a dimension.
 
 ### Fact Advanced Deploy Joins
 

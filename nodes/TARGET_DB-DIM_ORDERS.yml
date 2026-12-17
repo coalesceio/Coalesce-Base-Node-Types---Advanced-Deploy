@@ -20,6 +20,14 @@ operation:
       - {}
     excludeMergeToggle: false
     groupByAll: false
+    inferredPreserveColumns:
+      items:
+      - preserveColumn:
+          columnCounter: 3b33308c-09dd-5f75-955b-e6c3efb5813d
+          stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+      - preserveColumn:
+          columnCounter: 5ad894a6-86e8-5a6d-b936-b258c491d426
+          stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
     insertStrategy: UNION ALL
     insertZeroKey: true
     insertZeroKeyAdvanced: false
@@ -35,7 +43,7 @@ operation:
       items:
       - {}
     postSQL: ''
-    preSQL: "/* Kimball: resolve inferred members IN PLACE (Type 1, same surrogate key, no new version)\n   before the Type 2 merge, so the real record does not expire the placeholder */\nUPDATE {{ ref_no_link('TARGET_DB', 'DIM_ORDERS') }} D\nSET    O_CUSTKEY = S.O_CUSTKEY, O_ORDERSTATUS = S.O_ORDERSTATUS, O_TOTALPRICE = S.O_TOTALPRICE,\n       O_ORDERDATE = S.O_ORDERDATE, O_ORDERPRIORITY = S.O_ORDERPRIORITY,\n       INFERRED_MEMBER_FLAG = FALSE, SYSTEM_UPDATE_DATE = CAST(CURRENT_TIMESTAMP AS TIMESTAMP)\nFROM   {{ ref('TARGET_DB', 'STG_ORDERS') }} S\nWHERE  D.O_ORDERKEY = S.O_ORDERKEY\n  AND  D.INFERRED_MEMBER_FLAG = TRUE\n  AND  D.SYSTEM_CURRENT_FLAG = 'Y'"
+    preSQL: ''
     primary: false
     primaryKeyCol:
       items:
@@ -65,10 +73,11 @@ operation:
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false
+    updateInferredInPlace: true
     updateStrategy: MERGE
   database: ''
   deployEnabled: true
-  description: Type 2 order dimension. Inferred members resolved in place by Pre-SQL; special row -3 by Late Arriving Dimension Options.
+  description: Type 2 order dimension. Inferred members completed in place and special row -3, both by Late Arriving Dimension Options.
   isMultisource: false
   locationName: TARGET_DB
   materializationType: table

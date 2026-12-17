@@ -820,7 +820,7 @@ does not permit copying or modification for any other purpose.
             {# =========================================================
             Late Arriving Dimensions (special member records) comparison
             ========================================================= #}
-            {% for key in ['lateArrivingDimensions', 'specialMemberRecords', 'specialMemberFlagColumn'] %}
+            {% for key in ['lateArrivingDimensions', 'specialMemberRecords', 'specialMemberFlagColumn', 'updateInferredInPlace', 'inferredPreserveColumns'] %}
                 {% if currentState.config[key] | default(none) != desiredState.config[key] | default(none) %}
                     {% set nsMetaVariables.lateArrivingTest = false %}
                     {% set _ = nsMetaVariables.lateArrivingDiff.append({

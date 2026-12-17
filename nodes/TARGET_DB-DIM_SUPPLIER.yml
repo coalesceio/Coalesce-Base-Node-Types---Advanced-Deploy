@@ -25,6 +25,9 @@ operation:
           stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
     excludeMergeToggle: true
     groupByAll: false
+    inferredPreserveColumns:
+      items:
+      - {}
     insertStrategy: UNION ALL
     insertZeroKey: true
     insertZeroKeyAdvanced: false
@@ -75,6 +78,7 @@ operation:
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false
+    updateInferredInPlace: false
     updateStrategy: MERGE
   database: ''
   deployEnabled: true
