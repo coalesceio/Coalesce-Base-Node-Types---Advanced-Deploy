@@ -257,6 +257,12 @@ metadata:
         default: false
         enableIf: "{% if node.materializationType == 'table' or node.materializationType == 'transient table'%} true {% else %} false {% endif %}"
 
+      - type: toggleButton
+        attributeName: lateArrivingDimensions
+        displayName: Late Arriving Dimensions
+        default: false
+        enableIf: "{% if node.materializationType == 'table' or node.materializationType == 'transient table'%} true {% else %} false {% endif %}"
+
       enableIf: "true"
 
     - groupName: Zero Key Record Options
@@ -326,6 +332,44 @@ metadata:
         enableIf: "{% if config.insertZeroKey  == true and config.insertZeroKeyAdvanced  == true  and node.materializationType != 'view' %} true {% else %} false {% endif %}"
         
       enableIf: "{% if config.insertZeroKey  and node.materializationType != 'view' %} true {% else %} false {% endif %}"
+
+    - groupName: Late Arriving Dimension Options
+      items:
+      - type: label
+        attributeName: l_specialMembers
+        displayName: "Special member rows (Kimball): one row per column per surrogate key, e.g. -2 Not Applicable, -3 Not Yet Available. Rows are inserted if missing and refreshed when values change; unlisted columns are NULL, system columns get defaults. Text values are quoted automatically; enter NULL for null."
+        enableIf: "{% if config.lateArrivingDimensions and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
+
+      - type: tabular
+        displayName: Special Member Records
+        attributeName: specialMemberRecords
+        columns:
+
+        -  type: textBox
+           displayName: Surrogate Key Value
+           attributeName: specialKey
+           isRequired: true
+
+        -  type: columnDropdownSelector
+           displayName: Column
+           attributeName: specialColumn
+           isRequired: true
+
+        -  type: textBox
+           displayName: Value
+           attributeName: specialValue
+           isRequired: false
+
+        isRequired: false
+        enableIf: "{% if config.lateArrivingDimensions and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
+
+      - type: columnDropdownSelector
+        displayName: Inferred Member Flag Column (set to FALSE / 'N' on special rows)
+        attributeName: specialMemberFlagColumn
+        isRequired: false
+        enableIf: "{% if config.lateArrivingDimensions and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
+
+      enableIf: "{% if config.lateArrivingDimensions and (node.materializationType == 'table' or node.materializationType == 'transient table') %} true {% else %} false {% endif %}"
 
     - groupName: Pre / Post SQL
       items:

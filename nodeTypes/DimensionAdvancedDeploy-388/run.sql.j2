@@ -284,6 +284,95 @@ does not permit copying or modification for any other purpose.
             END
 			{% endif %}
 		  {% endif -%}	
+
+{# == Late Arriving Dimensions: Kimball special-purpose member rows (e.g. -2 Not Applicable, -3 Not Yet Available) == #}
+{% if config.lateArrivingDimensions | default(false) and node.materializationType in ('table', 'transient table') %}
+	{%- set lad = namespace(keys=[], errors=[], skCol='', flagCol='', flagValue='FALSE', items=[]) %}
+	{%- for col in columns if col.isSurrogateKey %}{% set lad.skCol = col.name %}{% endfor %}
+	{%- if config.specialMemberRecords is mapping %}{% set lad.items = config.specialMemberRecords.get('items', []) or [] %}{% elif config.specialMemberRecords %}{% set lad.items = config.specialMemberRecords %}{% endif %}
+	{%- if config.specialMemberFlagColumn and config.specialMemberFlagColumn.name %}
+		{%- set lad.flagCol = config.specialMemberFlagColumn.name %}
+		{%- for col in columns if col.name == lad.flagCol and col.dataType | upper != 'BOOLEAN' %}{% set lad.flagValue = "'N'" %}{% endfor %}
+	{%- endif %}
+	{%- if lad.skCol == '' %}{% set _ = lad.errors.append('The dimension has no surrogate key column.') %}{% endif %}
+	{%- if lad.items | length == 0 %}{% set _ = lad.errors.append('Special Member Records is empty.') %}{% endif %}
+	{%- set seen = [] %}
+	{%- for item in lad.items %}
+		{%- set sk = (item.specialKey | default('') | string).strip() %}
+		{%- set cname = item.specialColumn.name if (item.specialColumn and item.specialColumn.name) else '' %}
+		{%- if sk == '' %}{% set _ = lad.errors.append('Row ' ~ loop.index ~ ': Surrogate Key Value is empty.') %}
+		{%- elif sk not in lad.keys %}{% set _ = lad.keys.append(sk) %}{% endif %}
+		{%- if cname == '' %}{% set _ = lad.errors.append('Row ' ~ loop.index ~ ': Column is empty.') %}
+		{%- elif cname == lad.skCol %}{% set _ = lad.errors.append('Row ' ~ loop.index ~ ': the surrogate key column is set by Surrogate Key Value; do not list it.') %}
+		{%- elif (sk ~ '|' ~ cname) in seen %}{% set _ = lad.errors.append('Row ' ~ loop.index ~ ': column ' ~ cname ~ ' is listed twice for key ' ~ sk ~ '.') %}
+		{%- else %}{% set _ = seen.append(sk ~ '|' ~ cname) %}{% endif %}
+	{%- endfor %}
+	{%- if config.insertZeroKey and (config.insertZeroKeySurrogateKey | string).strip() in lad.keys %}
+		{%- set _ = lad.errors.append('Surrogate Key Value ' ~ config.insertZeroKeySurrogateKey ~ ' is already used by the Zero Key Record.') %}
+	{%- endif %}
+
+	{%- if lad.errors | length > 0 %}
+	{{ stage('Special Member Records: Configuration Error') }}
+	DECLARE
+		config_error EXCEPTION (-20102, 'Late Arriving Dimension Options on {{ node.name }}: {{ lad.errors | join(" ") | replace("\\", "\\\\") | replace("'", "\\'") }}');
+	BEGIN
+		RAISE config_error;
+	END;
+	{%- else %}
+	{{ stage('Insert Special Member Records') }}
+	MERGE INTO {{ ref_no_link(node.location.name, node.name) }} "TGT"
+	USING (
+		{%- for sk in lad.keys %}
+		SELECT
+			{%- for col in columns %}
+				{%- set ns_v = namespace(found=false, val='NULL') %}
+				{%- for item in lad.items if (item.specialKey | default('') | string).strip() == sk and item.specialColumn and item.specialColumn.name == col.name %}
+					{%- set ns_v.found = true %}
+					{%- set raw = (item.specialValue | default('') | string).strip() %}
+					{%- set dt = col.dataType | upper %}
+					{%- if raw == '' or raw | upper == 'NULL' %}{% set ns_v.val = 'NULL' %}
+					{%- elif raw.startswith("'") %}{% set ns_v.val = raw %}
+					{%- elif dt[:3] in ('VAR','CHA','STR','TEX','BIN') %}{% set ns_v.val = "'" ~ raw | replace("'", "''") ~ "'" %}
+					{%- elif dt[:4] in ('DATE','TIME') %}{% set ns_v.val = "'" ~ raw ~ "'::" ~ dt %}
+					{%- else %}{% set ns_v.val = raw %}{% endif %}
+				{%- endfor %}
+				{%- if col.isSurrogateKey %}{% set v = sk %}
+				{%- elif ns_v.found %}{% set v = ns_v.val %}
+				{%- elif col.isSystemVersion %}{% set v = '1' %}
+				{%- elif col.isSystemCurrentFlag %}{% set v = "'Y'" %}
+				{%- elif col.isSystemStartDate %}{% set v = "CAST('1900-01-01 00:00:00' AS TIMESTAMP)" %}
+				{%- elif col.isSystemEndDate %}{% set v = "CAST('2999-12-31 00:00:00' AS TIMESTAMP)" %}
+				{%- elif col.isSystemCreateDate or col.isSystemUpdateDate %}{% set v = 'CAST(CURRENT_TIMESTAMP AS TIMESTAMP)' %}
+				{%- elif col.name == lad.flagCol %}{% set v = lad.flagValue %}
+				{%- else %}{% set v = 'NULL' %}{% endif %}
+			{{ v }}{% if not col.isSurrogateKey and v == 'NULL' %}::{{ col.dataType }}{% endif %} AS "{{ col.name }}"{% if not loop.last %},{% endif %}
+			{%- endfor %}
+		{% if not loop.last %}UNION ALL{% endif %}
+		{%- endfor %}
+	) "SRC"
+	ON "TGT"."{{ lad.skCol }}" = "SRC"."{{ lad.skCol }}"
+	{%- set upd = columns | rejectattr('isSurrogateKey') | rejectattr('isSystemCreateDate') | rejectattr('isSystemUpdateDate') | rejectattr('isSystemStartDate') | list %}
+	{%- if upd | length > 0 %}
+	WHEN MATCHED AND (
+		{%- for col in upd %}
+		NOT EQUAL_NULL("TGT"."{{ col.name }}", "SRC"."{{ col.name }}"){% if not loop.last %} OR{% endif %}
+		{%- endfor %}
+	) THEN UPDATE SET
+		{%- for col in upd + (columns | selectattr('isSystemUpdateDate') | list) %}
+		"TGT"."{{ col.name }}" = "SRC"."{{ col.name }}"{% if not loop.last %},{% endif %}
+		{%- endfor %}
+	{%- endif %}
+	WHEN NOT MATCHED THEN INSERT (
+		{%- for col in columns %}
+		"{{ col.name }}"{% if not loop.last %},{% endif %}
+		{%- endfor %}
+	) VALUES (
+		{%- for col in columns %}
+		"SRC"."{{ col.name }}"{% if not loop.last %},{% endif %}
+		{%- endfor %}
+	)
+	{%- endif %}
+{% endif %}
     {% if is_type_2 %}
          
          {# SCD-Type 2 Dimension == #}
@@ -559,6 +648,9 @@ does not permit copying or modification for any other purpose.
 
                        {%- if config.insertZeroKey %}
                         AND "DIM"."{{ get_value_by_column_attribute("isSurrogateKey") }}" <> {{config.insertZeroKeySurrogateKey}}							 
+                        {%- endif %}
+                        {%- if config.lateArrivingDimensions and lad is defined and lad.keys | length > 0 and lad.errors | length == 0 %}
+                          AND "DIM"."{{ get_value_by_column_attribute("isSurrogateKey") }}" NOT IN ({{ lad.keys | join(', ') }})
                         {%- endif %}
 
                         {%- if config.deleteStrategy == "SOFT DELETE" %}
@@ -1254,6 +1346,9 @@ END
                             {%- endfor %} 
                             {%- if config.insertZeroKey %}
                               AND "DIM"."{{ get_value_by_column_attribute("isSurrogateKey") }}" <> {{config.insertZeroKeySurrogateKey}}																	   										 
+                            {%- endif %}
+                            {%- if config.lateArrivingDimensions and lad is defined and lad.keys | length > 0 and lad.errors | length == 0 %}
+                              AND "DIM"."{{ get_value_by_column_attribute("isSurrogateKey") }}" NOT IN ({{ lad.keys | join(', ') }})
                             {%- endif %}
                             {%- if config.deleteStrategy == "SOFT DELETE" %}
                                     AND "DIM"."{{ get_value_by_column_attribute("isSystemCurrentFlag") }}" != '0'

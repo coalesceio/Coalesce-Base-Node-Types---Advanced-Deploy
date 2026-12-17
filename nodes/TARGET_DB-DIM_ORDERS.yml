@@ -29,11 +29,12 @@ operation:
     insertZeroKeySurrogateKey: '-1'
     insertZeroKeyTimestamp: '1900-01-01 00:00:00.000'
     lastModifiedComparison: false
+    lateArrivingDimensions: true
     orderby: false
     orderbycolumn:
       items:
       - {}
-    postSQL: "/* Kimball special-purpose rows: -2 Not applicable, -3 Not yet available */\nMERGE INTO {{ ref_no_link('TARGET_DB', 'DIM_ORDERS') }} T\nUSING (SELECT -3 AS SK, -3 AS O_ORDERKEY, '?' AS O_ORDERSTATUS, 'NOT AVAILABLE' AS O_ORDERPRIORITY) S\nON T.DIM_ORDERS_KEY = S.SK\nWHEN NOT MATCHED THEN INSERT\n  (DIM_ORDERS_KEY, O_ORDERKEY, O_ORDERSTATUS, O_ORDERPRIORITY, INFERRED_MEMBER_FLAG,\n   SYSTEM_VERSION, SYSTEM_CURRENT_FLAG, SYSTEM_START_DATE, SYSTEM_END_DATE, SYSTEM_CREATE_DATE, SYSTEM_UPDATE_DATE)\nVALUES (S.SK, S.O_ORDERKEY, S.O_ORDERSTATUS, S.O_ORDERPRIORITY, FALSE,\n        1, 'Y', CAST('1900-01-01 00:00:00' AS TIMESTAMP), CAST('2999-12-31 00:00:00' AS TIMESTAMP),\n        CAST(CURRENT_TIMESTAMP AS TIMESTAMP), CAST(CURRENT_TIMESTAMP AS TIMESTAMP))"
+    postSQL: ''
     preSQL: "/* Kimball: resolve inferred members IN PLACE (Type 1, same surrogate key, no new version)\n   before the Type 2 merge, so the real record does not expire the placeholder */\nUPDATE {{ ref_no_link('TARGET_DB', 'DIM_ORDERS') }} D\nSET    O_CUSTKEY = S.O_CUSTKEY, O_ORDERSTATUS = S.O_ORDERSTATUS, O_TOTALPRICE = S.O_TOTALPRICE,\n       O_ORDERDATE = S.O_ORDERDATE, O_ORDERPRIORITY = S.O_ORDERPRIORITY,\n       INFERRED_MEMBER_FLAG = FALSE, SYSTEM_UPDATE_DATE = CAST(CURRENT_TIMESTAMP AS TIMESTAMP)\nFROM   {{ ref('TARGET_DB', 'STG_ORDERS') }} S\nWHERE  D.O_ORDERKEY = S.O_ORDERKEY\n  AND  D.INFERRED_MEMBER_FLAG = TRUE\n  AND  D.SYSTEM_CURRENT_FLAG = 'Y'"
     primary: false
     primaryKeyCol:
@@ -41,13 +42,33 @@ operation:
       - {}
     primaryKeyName: ''
     selectDistinct: false
+    specialMemberFlagColumn:
+      columnCounter: df01802a-30df-5332-99e9-fa5eee6fb661
+      stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+    specialMemberRecords:
+      items:
+      - specialColumn:
+          columnCounter: 8b24e97e-3e29-5399-8267-be38c47e5e7d
+          stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+        specialKey: '-3'
+        specialValue: '-3'
+      - specialColumn:
+          columnCounter: b5e76c0d-2f96-52d7-a475-560d555a9493
+          stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+        specialKey: '-3'
+        specialValue: '?'
+      - specialColumn:
+          columnCounter: 70689e63-1023-57ce-9ca8-85a2808a93ce
+          stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
+        specialKey: '-3'
+        specialValue: NOT AVAILABLE
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false
     updateStrategy: MERGE
   database: ''
   deployEnabled: true
-  description: Type 2 order dimension. Inferred members resolved in place by Pre-SQL; special row -3 by Post-SQL.
+  description: Type 2 order dimension. Inferred members resolved in place by Pre-SQL; special row -3 by Late Arriving Dimension Options.
   isMultisource: false
   locationName: TARGET_DB
   materializationType: table

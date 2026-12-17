@@ -34,11 +34,12 @@ operation:
     insertZeroKeySurrogateKey: '-1'
     insertZeroKeyTimestamp: '1900-01-01 00:00:00.000'
     lastModifiedComparison: false
+    lateArrivingDimensions: true
     orderby: false
     orderbycolumn:
       items:
       - {}
-    postSQL: "/* Kimball special-purpose rows: -2 Not applicable, -3 Not yet available */\nMERGE INTO {{ ref_no_link('TARGET_DB', 'DIM_SUPPLIER_NATION') }} T\nUSING (SELECT -2 AS SK, 'N/A' AS SUPPLIER_ID, -2 AS S_NATIONKEY, 'NOT APPLICABLE' AS N_NAME\n       UNION ALL SELECT -3 AS SK, 'NOT YET AVAILABLE' AS SUPPLIER_ID, -3 AS S_NATIONKEY, 'NOT YET AVAILABLE' AS N_NAME) S\nON T.DIM_SUPPLIER_NATION_KEY = S.SK\nWHEN NOT MATCHED THEN INSERT\n  (DIM_SUPPLIER_NATION_KEY, SUPPLIER_ID, S_NATIONKEY, N_NAME, INFERRED_MEMBER_FLAG,\n   SYSTEM_VERSION, SYSTEM_CURRENT_FLAG, SYSTEM_START_DATE, SYSTEM_END_DATE, SYSTEM_CREATE_DATE, SYSTEM_UPDATE_DATE)\nVALUES (S.SK, S.SUPPLIER_ID, S.S_NATIONKEY, S.N_NAME, FALSE,\n        1, 'Y', CAST('1900-01-01 00:00:00' AS TIMESTAMP), CAST('2999-12-31 00:00:00' AS TIMESTAMP),\n        CAST(CURRENT_TIMESTAMP AS TIMESTAMP), CAST(CURRENT_TIMESTAMP AS TIMESTAMP))"
+    postSQL: ''
     preSQL: ''
     primary: false
     primaryKeyCol:
@@ -46,6 +47,41 @@ operation:
       - {}
     primaryKeyName: ''
     selectDistinct: false
+    specialMemberFlagColumn:
+      columnCounter: 60a91bc3-cd0c-5eab-96fb-beae8979285f
+      stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+    specialMemberRecords:
+      items:
+      - specialColumn:
+          columnCounter: 1349980e-c1c8-5546-b24f-f01b094888c4
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        specialKey: '-2'
+        specialValue: N/A
+      - specialColumn:
+          columnCounter: 04e0e618-2436-5dee-a0a7-395e01c6fee9
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        specialKey: '-2'
+        specialValue: '-2'
+      - specialColumn:
+          columnCounter: 3f8ffcb9-be28-5d43-8eab-2d89cec72b9e
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        specialKey: '-2'
+        specialValue: NOT APPLICABLE
+      - specialColumn:
+          columnCounter: 1349980e-c1c8-5546-b24f-f01b094888c4
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        specialKey: '-3'
+        specialValue: NOT YET AVAILABLE
+      - specialColumn:
+          columnCounter: 04e0e618-2436-5dee-a0a7-395e01c6fee9
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        specialKey: '-3'
+        specialValue: '-3'
+      - specialColumn:
+          columnCounter: 3f8ffcb9-be28-5d43-8eab-2d89cec72b9e
+          stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
+        specialKey: '-3'
+        specialValue: NOT YET AVAILABLE
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false

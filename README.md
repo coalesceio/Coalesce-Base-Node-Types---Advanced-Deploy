@@ -54,7 +54,7 @@ Together, these node types ensure data is accurate, reusable, scalable, and alig
 | Load     | Group By All                     | ✅  | ✅   | ✅       | ✅   | ✅     | ✅     |
 | Load     | Order By                         | ✅  | ✅   | ✅       | ✅   | ✅     | ✅     |
 | Load     | Insert Zero Key Record           | ✅  | ⬜   | ⬜       | ⬜   | ⬜     | ⬜     |
-| Load     | Late Arriving Dimensions (Inferred Members) | ⬜  | ✅   | ⬜       | ⬜   | ⬜     | ⬜     |
+| Load     | Late Arriving Dimensions (Inferred Members) | ✅  | ✅   | ⬜       | ⬜   | ⬜     | ⬜     |
 | Load     | ASOF Join Options                | ⬜  | ⬜   | ⬜       | ✅   | ⬜     | ✅     |
 | Load     | Methods                          | MERGE<br/>INSERT/UPDATE | MERGE<br/>INSERT | MERGE |INSERT | MERGE<br/>INSERT |INSERT |
 | Load     | Run Execute                      | ⬜  | ⬜   | ⬜       | ⬜   | ⬜     | ✅     |
@@ -483,6 +483,8 @@ You can create the node as:
 | **Order By** | Toggle: True/False<br/>**True**: Sort column and sort order drop down are visible and are required to form order by clause. <br/>*False**: Sort options invisible |
 | **Zero Key Record Options** |Add custom zero key record values for : <br/> -Default Surrogate Key Value<br/>  -Default String Value <br/> -Default Date Value (Date Format DD-MM-YYYY) <br/>-Default Timestamp Value (Timestamp Format YYYY-MM-DD HH24:MI:SS.FF) <br/> -Default Boolean Value|
 | **Advanced Zero Key Record Options** | Toggle: True/False<br/>**True**: Select Columns and the default value of the column for zero key record <br/>**False**: Advanced Zero Key Record Options not enabled|
+| **Late Arriving Dimensions** | Toggle: True/False<br/>**True**: Shows the **Late Arriving Dimension Options** group, which inserts and maintains Kimball special member rows (for example -2 *Not Applicable*, -3 *Not Yet Available*). See [Dimension Late Arriving Dimensions](#dimension-advanced-deploy-late-arriving-dimensions).<br/>**False**: No special member rows are added|
+| **Late Arriving Dimension Options** | **Special Member Records**: one row per column per special member: Surrogate Key Value, Column, Value<br/>**Inferred Member Flag Column**: optional; set to FALSE (or 'N' for a non-BOOLEAN column) on special rows|
 | **Pre-SQL**| SQL to execute before data insert operation |
 | **Post-SQL** | SQL to execute after data insert operation |
 
@@ -507,6 +509,8 @@ You can create the node as:
 | **Distinct** | Toggle: True/False<br/>**True**: Group by All is invisible. DISTINCT data is chosen for processing.<br/>**False**: Group by All is visible. |
 | **Group by All** | Toggle: True/False<br/>**True**: DISTINCT is invisible, data grouped by all columns<br/>**False**: DISTINCT is visible |
 | **Order By** | Toggle: True/False<br/>**True**: Sort column and sort order drop down are visible and are required to form order by clause. <br/>**False**: Sort options invisible |
+| **Late Arriving Dimensions** | Toggle: True/False<br/>**True**: Shows the **Late Arriving Dimension Options** group, which inserts and maintains Kimball special member rows (for example -2 *Not Applicable*, -3 *Not Yet Available*). See [Dimension Late Arriving Dimensions](#dimension-advanced-deploy-late-arriving-dimensions).<br/>**False**: No special member rows are added|
+| **Late Arriving Dimension Options** | **Special Member Records**: one row per column per special member: Surrogate Key Value, Column, Value<br/>**Inferred Member Flag Column**: optional; set to FALSE (or 'N' for a non-BOOLEAN column) on special rows|
 | **Pre-SQL**| SQL to execute before data insert operation |
 | **Post-SQL** | SQL to execute after data insert operation |
 
@@ -719,6 +723,53 @@ You can create the node as:
 | **Distinct** | Toggle: True/False<br/>**True**: Group by All is invisible. DISTINCT data is chosen for processing.<br/>**False**: Group by All is visible. |
 | **Group by All** | Toggle: True/False<br/>**True**: DISTINCT is invisible, data grouped by all columns<br/>**False**: DISTINCT is visible |
 
+### Dimension Advanced Deploy Late Arriving Dimensions
+
+Besides the zero key (*Unknown*, usually -1), Kimball recommends a few more **special member rows** that a fact can point to when it has no real dimension row:
+
+| Surrogate key | Meaning | Typical use in the fact |
+|---|---|---|
+| -1 | Unknown | business key is NULL (use **Insert Zero Key Record**) |
+| -2 | Not Applicable | the dimension does not apply to the row, e.g. supplier `N/A` |
+| -3 | Not Yet Available | the key is known but the dimension row has not arrived and no inferred member was created |
+
+When **Late Arriving Dimensions** is enabled in **Options** (table and transient table only), the **Late Arriving Dimension Options** group defines those rows, and the node keeps them in the dimension with a stage **Insert Special Member Records** that runs after the zero key insert and before the main load:
+
+```sql
+MERGE INTO <dimension> "TGT"
+USING (SELECT -2 AS "<SK>", 'N/A' AS "SUPPLIER_ID", 'NOT APPLICABLE' AS "S_NAME", ..., 1 AS "SYSTEM_VERSION", 'Y' AS "SYSTEM_CURRENT_FLAG", ...
+       UNION ALL
+       SELECT -3 AS "<SK>", ...) "SRC"
+ON "TGT"."<SK>" = "SRC"."<SK>"
+WHEN MATCHED AND (<any value changed>) THEN UPDATE SET ...
+WHEN NOT MATCHED THEN INSERT (...) VALUES (...)
+```
+
+| **Setting** | **Description** |
+|---|---|
+| **Special Member Records** | One row per column per special member.<br/>**Surrogate Key Value**: e.g. `-2`<br/>**Column**: the dimension column to set<br/>**Value**: the literal value. Text values are quoted automatically (enter `N/A`, not `'N/A'`), date and timestamp values are cast to the column type, numbers and booleans are used as entered, `NULL` or empty means NULL. A value that already starts with `'` is used as entered. |
+| **Inferred Member Flag Column** | Optional. The column is set to FALSE (or `'N'` when it is not BOOLEAN) on special rows, unless a value is listed for it. |
+
+Columns that are not listed are NULL. System columns get fixed values: version 1, current flag `'Y'`, start date `1900-01-01`, end date `2999-12-31`, create and update date the current timestamp.
+
+Rules:
+
+* The rows are refreshed when a listed value changes, so editing a label in the config updates the dimension on the next run.
+* With a hard or soft **Delete Strategy**, special member rows are never deleted or expired (as for the zero key).
+* The node raises error -20102 at run time if a row has no surrogate key value or column, if the surrogate key column itself is listed, if a column is listed twice for the same key, or if a key equals the zero key.
+* The business key value of a special row (e.g. `N/A`) should be one that the source never delivers for a real member; otherwise the main load updates the special row.
+
+Example (DIM_SUPPLIER):
+
+| Surrogate Key Value | Column | Value |
+|---|---|---|
+| -2 | SUPPLIER_ID | N/A |
+| -2 | S_NAME | NOT APPLICABLE |
+| -3 | SUPPLIER_ID | NOT YET AVAILABLE |
+| -3 | S_NAME | NOT YET AVAILABLE |
+
+In the fact, map the surrogate key with e.g. `CASE WHEN key IS NULL THEN -1 WHEN key = 'N/A' THEN -2 ELSE COALESCE(dim_sk, -3) END`.
+
 ### Fact Advanced Deploy Late Arriving Dimensions
 
 A fact row can reference a business key (for example a maintenance plan) before the dimension load has delivered that key. The **Insert Zero Key Record** option of the Dimension node maps such rows to a single *Unknown* member, so the fact never links to the right dimension row.
@@ -804,7 +855,7 @@ Keys that already exist in the dimension, including an `N/A` member inserted bef
 
 > 📘 **Dimension side**
 >
-> Kimball expects the dimension load to overwrite an inferred row in place (same surrogate key, no new Type 2 version) when the real record arrives, and to never delete inferred rows. Until the Dimension node supports this, use a dimension without **Truncate Before** and without a hard or soft delete strategy.
+> Kimball expects the dimension load to overwrite an inferred row in place (same surrogate key, no new Type 2 version) when the real record arrives, and to never delete inferred rows. Until the Dimension node supports this, use a dimension without **Truncate Before** and without a hard or soft delete strategy. Special member rows (-2, -3, ...) can be maintained by the Dimension node itself: see [Dimension Late Arriving Dimensions](#dimension-advanced-deploy-late-arriving-dimensions).
 
 ### Fact Advanced Deploy Joins
 

@@ -34,11 +34,12 @@ operation:
     insertZeroKeySurrogateKey: '-1'
     insertZeroKeyTimestamp: '1900-01-01 00:00:00.000'
     lastModifiedComparison: false
+    lateArrivingDimensions: true
     orderby: false
     orderbycolumn:
       items:
       - {}
-    postSQL: "/* Kimball special-purpose rows: -2 Not applicable, -3 Not yet available */\nMERGE INTO {{ ref_no_link('TARGET_DB', 'DIM_SUPPLIER') }} T\nUSING (SELECT -2 AS SK, 'N/A' AS SUPPLIER_ID, 'NOT APPLICABLE' AS S_NAME\n       UNION ALL SELECT -3 AS SK, 'NOT YET AVAILABLE' AS SUPPLIER_ID, 'NOT YET AVAILABLE' AS S_NAME) S\nON T.DIM_SUPPLIER_KEY = S.SK\nWHEN NOT MATCHED THEN INSERT\n  (DIM_SUPPLIER_KEY, SUPPLIER_ID, S_NAME, INFERRED_MEMBER_FLAG,\n   SYSTEM_VERSION, SYSTEM_CURRENT_FLAG, SYSTEM_START_DATE, SYSTEM_END_DATE, SYSTEM_CREATE_DATE, SYSTEM_UPDATE_DATE)\nVALUES (S.SK, S.SUPPLIER_ID, S.S_NAME, FALSE,\n        1, 'Y', CAST('1900-01-01 00:00:00' AS TIMESTAMP), CAST('2999-12-31 00:00:00' AS TIMESTAMP),\n        CAST(CURRENT_TIMESTAMP AS TIMESTAMP), CAST(CURRENT_TIMESTAMP AS TIMESTAMP))"
+    postSQL: ''
     preSQL: ''
     primary: false
     primaryKeyCol:
@@ -46,6 +47,31 @@ operation:
       - {}
     primaryKeyName: ''
     selectDistinct: false
+    specialMemberFlagColumn:
+      columnCounter: a6e5e50c-2658-56b8-a2f6-f2fb5a79b7df
+      stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+    specialMemberRecords:
+      items:
+      - specialColumn:
+          columnCounter: 15af4eb2-e0f2-5636-957d-5670be10766a
+          stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+        specialKey: '-2'
+        specialValue: N/A
+      - specialColumn:
+          columnCounter: b3d37bff-eec5-5578-ad3f-68d87ddc9ae5
+          stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+        specialKey: '-2'
+        specialValue: NOT APPLICABLE
+      - specialColumn:
+          columnCounter: 15af4eb2-e0f2-5636-957d-5670be10766a
+          stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+        specialKey: '-3'
+        specialValue: NOT YET AVAILABLE
+      - specialColumn:
+          columnCounter: b3d37bff-eec5-5578-ad3f-68d87ddc9ae5
+          stepCounter: f5715c6c-37a8-5e69-8f3e-0e46e5fc4440
+        specialKey: '-3'
+        specialValue: NOT YET AVAILABLE
     testsEnabled: false
     truncateBefore: false
     type2Dimension: false

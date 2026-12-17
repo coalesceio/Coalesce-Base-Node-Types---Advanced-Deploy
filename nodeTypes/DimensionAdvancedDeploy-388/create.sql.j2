@@ -273,6 +273,7 @@ does not permit copying or modification for any other purpose.
                 orderByTest         = true,
                 excludeMergeTest    = true,
                 insertZeroKeyTest   = true,
+                lateArrivingTest    = true,
                 metaDataChanged     = false,
                 joinDiff            = [],
                 transformDiff       = [],
@@ -291,6 +292,7 @@ does not permit copying or modification for any other purpose.
                 orderByDiff         = [],
                 excludeMergeDiff    = [],
                 insertZeroKeyDiff   = [],
+                lateArrivingDiff    = [],
                 metaDataChanges     = [],
                 metadataUpdate      = 'Metadata Update'
             ) %}
@@ -816,6 +818,24 @@ does not permit copying or modification for any other purpose.
             {% endif %}
 
             {# =========================================================
+            Late Arriving Dimensions (special member records) comparison
+            ========================================================= #}
+            {% for key in ['lateArrivingDimensions', 'specialMemberRecords', 'specialMemberFlagColumn'] %}
+                {% if currentState.config[key] | default(none) != desiredState.config[key] | default(none) %}
+                    {% set nsMetaVariables.lateArrivingTest = false %}
+                    {% set _ = nsMetaVariables.lateArrivingDiff.append({
+                        "option": key,
+                        "is": safe_metadata(desiredState.config[key] | default(none)),
+                        "was": safe_metadata(currentState.config[key] | default(none))
+                    }) %}
+                {% endif %}
+            {% endfor %}
+
+            {% if nsMetaVariables.lateArrivingTest == false %}
+                {{ update_metadata("Late Arriving Dimensions", nsMetaVariables.lateArrivingDiff, "Late Arriving Dimensions") }}
+            {% endif %}
+
+            {# =========================================================
             Handle detected metadata changes and update
             ========================================================= #}
             {% if nsMetaVariables.joinTest == false
@@ -836,6 +856,7 @@ does not permit copying or modification for any other purpose.
             or nsMetaVariables.orderByTest == false
             or nsMetaVariables.excludeMergeTest == false
             or nsMetaVariables.insertZeroKeyTest == false
+            or nsMetaVariables.lateArrivingTest == false
             %}
                 {% set nsMetaVariables.metaDataChanged = true %}
 
