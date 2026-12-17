@@ -285,33 +285,34 @@ does not permit copying or modification for any other purpose.
 			{% endif %}
 		  {% endif -%}	
 
-{# == Late Arriving Dimensions: Kimball special-purpose member rows (e.g. -2 Not Applicable, -3 Not Yet Available) == #}
+{# == Late Arriving Dimensions: one separate stage, before the main load, that
+      (1) inserts / refreshes Kimball special member rows (e.g. -2 Not Applicable, -3 Not Yet Available) and
+      (2) completes inferred members in place (same surrogate key, no new version) when their real record arrives.
+      The main load below is not changed by this option. == #}
 {% if config.lateArrivingDimensions | default(false) and node.materializationType in ('table', 'transient table') %}
-	{%- set lad = namespace(keys=[], errors=[], skCol='', flagCol='', flagValue='FALSE', items=[], inplace=false, inferredCond='', keep=[]) %}
-	{%- set lad.inplace = (config.updateInferredInPlace | default(false)) and varUpdateStrategy == 'MERGE' and is_type_2 %}
+	{%- set lad = namespace(keys=[], errors=[], skCol='', flagCol='', flagValue='FALSE', items=[], inplace=false, inferredCond='') %}
+	{%- set lad.inplace = config.updateInferredInPlace | default(false) %}
 	{%- for col in columns if col.isSurrogateKey %}{% set lad.skCol = col.name %}{% endfor %}
 	{%- if config.specialMemberRecords is mapping %}{% set lad.items = config.specialMemberRecords.get('items', []) or [] %}{% elif config.specialMemberRecords %}{% set lad.items = config.specialMemberRecords %}{% endif %}
+	{%- set lad.items = lad.items | select | list %}{#- drop empty rows of the tabular #}
 	{%- if config.specialMemberFlagColumn and config.specialMemberFlagColumn.name %}
 		{%- set lad.flagCol = config.specialMemberFlagColumn.name %}
 		{%- for col in columns if col.name == lad.flagCol and col.dataType | upper != 'BOOLEAN' %}{% set lad.flagValue = "'N'" %}{% endfor %}
 		{#- inferred rows: TRUE / 'Y' / 'TRUE' / 1 in the flag column #}
 		{%- set lad.inferredCond = 'COALESCE(TRY_TO_BOOLEAN(TO_VARCHAR("DIM"."' ~ lad.flagCol ~ '")), FALSE)' %}
 	{%- endif %}
-	{%- if config.inferredPreserveColumns is mapping %}
-		{%- for it in config.inferredPreserveColumns.get('items', []) or [] if it.preserveColumn and it.preserveColumn.name %}{% set _ = lad.keep.append(it.preserveColumn.name) %}{% endfor %}
-	{%- endif %}
-	{%- if lad.inplace and lad.flagCol == '' %}{% set _ = lad.errors.append('Update Inferred Members In Place needs the Inferred Member Flag Column.') %}{% endif %}
 	{%- if lad.skCol == '' %}{% set _ = lad.errors.append('The dimension has no surrogate key column.') %}{% endif %}
-	{%- if lad.items | length == 0 and not lad.inplace %}{% set _ = lad.errors.append('Special Member Records is empty.') %}{% endif %}
+	{%- if lad.inplace and lad.flagCol == '' %}{% set _ = lad.errors.append('Update Inferred Members In Place needs the Inferred Member Flag Column.') %}{% endif %}
+	{%- if lad.items | length == 0 and not lad.inplace %}{% set _ = lad.errors.append('Add Special Member Records or enable Update Inferred Members In Place.') %}{% endif %}
 	{%- set seen = [] %}
 	{%- for item in lad.items %}
 		{%- set sk = (item.specialKey | default('') | string).strip() %}
 		{%- set cname = item.specialColumn.name if (item.specialColumn and item.specialColumn.name) else '' %}
-		{%- if sk == '' %}{% set _ = lad.errors.append('Row ' ~ loop.index ~ ': Surrogate Key Value is empty.') %}
+		{%- if sk == '' %}{% set _ = lad.errors.append('Special Member Records row ' ~ loop.index ~ ': Surrogate Key Value is empty.') %}
 		{%- elif sk not in lad.keys %}{% set _ = lad.keys.append(sk) %}{% endif %}
-		{%- if cname == '' %}{% set _ = lad.errors.append('Row ' ~ loop.index ~ ': Column is empty.') %}
-		{%- elif cname == lad.skCol %}{% set _ = lad.errors.append('Row ' ~ loop.index ~ ': the surrogate key column is set by Surrogate Key Value; do not list it.') %}
-		{%- elif (sk ~ '|' ~ cname) in seen %}{% set _ = lad.errors.append('Row ' ~ loop.index ~ ': column ' ~ cname ~ ' is listed twice for key ' ~ sk ~ '.') %}
+		{%- if cname == '' %}{% set _ = lad.errors.append('Special Member Records row ' ~ loop.index ~ ': Column is empty.') %}
+		{%- elif cname == lad.skCol %}{% set _ = lad.errors.append('Special Member Records row ' ~ loop.index ~ ': the surrogate key column is set by Surrogate Key Value; do not list it.') %}
+		{%- elif (sk ~ '|' ~ cname) in seen %}{% set _ = lad.errors.append('Special Member Records row ' ~ loop.index ~ ': column ' ~ cname ~ ' is listed twice for key ' ~ sk ~ '.') %}
 		{%- else %}{% set _ = seen.append(sk ~ '|' ~ cname) %}{% endif %}
 	{%- endfor %}
 	{%- if config.insertZeroKey and (config.insertZeroKeySurrogateKey | string).strip() in lad.keys %}
@@ -319,17 +320,18 @@ does not permit copying or modification for any other purpose.
 	{%- endif %}
 
 	{%- if lad.errors | length > 0 %}
-	{{ stage('Special Member Records: Configuration Error') }}
+	{{ stage('Late Arriving Dimensions: Configuration Error') }}
 	DECLARE
 		config_error EXCEPTION (-20102, 'Late Arriving Dimension Options on {{ node.name }}: {{ lad.errors | join(" ") | replace("\\", "\\\\") | replace("'", "\\'") }}');
 	BEGIN
 		RAISE config_error;
 	END;
-	{%- elif lad.items | length > 0 %}
-	{{ stage('Insert Special Member Records') }}
+	{%- else %}
+	{{ stage('Late Arriving Dimensions') }}
 	MERGE INTO {{ ref_no_link(node.location.name, node.name) }} "TGT"
 	USING (
 		{%- for sk in lad.keys %}
+		/* Special member row {{ sk }} */
 		SELECT
 			{%- for col in columns %}
 				{%- set ns_v = namespace(found=false, val='NULL') %}
@@ -352,15 +354,49 @@ does not permit copying or modification for any other purpose.
 				{%- elif col.isSystemCreateDate or col.isSystemUpdateDate %}{% set v = 'CAST(CURRENT_TIMESTAMP AS TIMESTAMP)' %}
 				{%- elif col.name == lad.flagCol %}{% set v = lad.flagValue %}
 				{%- else %}{% set v = 'NULL' %}{% endif %}
-			{{ v }}{% if not col.isSurrogateKey and v == 'NULL' %}::{{ col.dataType }}{% endif %} AS "{{ col.name }}"{% if not loop.last %},{% endif %}
+			{{ v }}{% if not col.isSurrogateKey and v == 'NULL' %}::{{ col.dataType }}{% endif %} AS "{{ col.name }}",
 			{%- endfor %}
+			'SPECIAL_MEMBER' AS "LAD_OPERATION"
+		{% if not loop.last or lad.inplace %}UNION ALL{% endif %}
+		{%- endfor %}
+		{%- if lad.inplace %}
+		{%- for source in sources %}
+		/* Inferred members whose real record has arrived{% if sources | length > 1 %} ({{ source.name }}){% endif %} */
+		(SELECT
+			{%- for col in columns %}
+				{%- if col.isSurrogateKey or col.isSystemVersion or col.isSystemStartDate or col.isSystemEndDate or col.isSystemCreateDate %}
+			"DIM"."{{ col.name }}"
+				{%- elif col.isSystemCurrentFlag %}
+			'Y'
+				{%- elif col.isSystemUpdateDate %}
+			CAST(CURRENT_TIMESTAMP AS TIMESTAMP)
+				{%- elif col.name == lad.flagCol %}
+			{{ lad.flagValue }}
+				{%- else %}
+					{%- set ns_s = namespace(expr='NULL') %}
+					{%- for scol in source.columns if scol.name == col.name %}{% set ns_s.expr = get_source_transform(scol) %}{% endfor %}
+			{{ ns_s.expr }}
+				{%- endif %} AS "{{ col.name }}",
+			{%- endfor %}
+			'INFERRED_MEMBER' AS "LAD_OPERATION"
+		{{ get_clause(source.join, 'from') }}
+		INNER JOIN {{ ref_no_link(node.location.name, node.name) }} "DIM" ON
+			{%- for scol in source.columns if scol.isBusinessKey %}
+			{% if not loop.first %}AND {% endif %}{{ get_source_transform(scol) }} = "DIM"."{{ scol.name }}"
+			{%- endfor %}
+		WHERE {{ lad.inferredCond }}
+			{%- for col in columns if col.isSystemCurrentFlag %}
+		  AND "DIM"."{{ col.name }}" = 'Y'
+			{%- endfor %}
+		{{ get_clause(source.join) }})
 		{% if not loop.last %}UNION ALL{% endif %}
 		{%- endfor %}
+		{%- endif %}
 	) "SRC"
 	ON "TGT"."{{ lad.skCol }}" = "SRC"."{{ lad.skCol }}"
+	{%- if lad.items | length > 0 %}
 	{%- set upd = columns | rejectattr('isSurrogateKey') | rejectattr('isSystemCreateDate') | rejectattr('isSystemUpdateDate') | rejectattr('isSystemStartDate') | list %}
-	{%- if upd | length > 0 %}
-	WHEN MATCHED AND (
+	WHEN MATCHED AND "SRC"."LAD_OPERATION" = 'SPECIAL_MEMBER' AND (
 		{%- for col in upd %}
 		NOT EQUAL_NULL("TGT"."{{ col.name }}", "SRC"."{{ col.name }}"){% if not loop.last %} OR{% endif %}
 		{%- endfor %}
@@ -369,7 +405,14 @@ does not permit copying or modification for any other purpose.
 		"TGT"."{{ col.name }}" = "SRC"."{{ col.name }}"{% if not loop.last %},{% endif %}
 		{%- endfor %}
 	{%- endif %}
-	WHEN NOT MATCHED THEN INSERT (
+	{%- if lad.inplace %}
+	WHEN MATCHED AND "SRC"."LAD_OPERATION" = 'INFERRED_MEMBER' THEN UPDATE SET
+		{%- for col in columns if not (col.isSurrogateKey or col.isBusinessKey or col.isSystemVersion or col.isSystemStartDate or col.isSystemEndDate or col.isSystemCreateDate) %}
+		"TGT"."{{ col.name }}" = "SRC"."{{ col.name }}"{% if not loop.last %},{% endif %}
+		{%- endfor %}
+	{%- endif %}
+	{%- if lad.items | length > 0 %}
+	WHEN NOT MATCHED AND "SRC"."LAD_OPERATION" = 'SPECIAL_MEMBER' THEN INSERT (
 		{%- for col in columns %}
 		"{{ col.name }}"{% if not loop.last %},{% endif %}
 		{%- endfor %}
@@ -379,10 +422,9 @@ does not permit copying or modification for any other purpose.
 		{%- endfor %}
 	)
 	{%- endif %}
+	{%- endif %}
 {% endif %}
-    {%- set lad_inplace = (lad is defined) and lad.inplace and lad.errors | length == 0 %}
-    {%- set lad_keep = lad.keep if lad_inplace else [] %}
-    {%- set lad_protect = (lad is defined) and lad.inferredCond != '' and lad.errors | length == 0 %}
+
     {% if is_type_2 %}
          
          {# SCD-Type 2 Dimension == #}
@@ -459,7 +501,7 @@ does not permit copying or modification for any other purpose.
                 {%- endif %}
                 {{ get_source_transform(col) }} = "DIM"."{{ col.name }}"
             {%- endfor %}
-            WHERE "DIM"."{{ get_value_by_column_attribute("isSystemCurrentFlag") }}" = 'Y'{% if lad_inplace %} AND NOT {{ lad.inferredCond }}{% endif %}
+            WHERE "DIM"."{{ get_value_by_column_attribute("isSystemCurrentFlag") }}" = 'Y'
             {%- if config.lastModifiedComparison %} 
             {%- for col in source.columns if col.name == last_modified_col %}
                 AND
@@ -547,7 +589,7 @@ does not permit copying or modification for any other purpose.
                 {%- endif %}
                 {{ get_source_transform(col) }} = "DIM"."{{ col.name }}"
             {%- endfor %}
-            WHERE "DIM"."{{ get_value_by_column_attribute("isSystemCurrentFlag") }}" = 'Y'{% if lad_inplace %} AND NOT {{ lad.inferredCond }}{% endif %}
+            WHERE "DIM"."{{ get_value_by_column_attribute("isSystemCurrentFlag") }}" = 'Y'
             {%- if config.lastModifiedComparison %} 
             {%- for col in source.columns if col.name == last_modified_col %}
              AND
@@ -606,45 +648,6 @@ does not permit copying or modification for any other purpose.
             {%- endif %}
             {{ sortorder_by_colv() }}
             )
-            {%- if lad_inplace %}
-            UNION ALL
-            /* Late Arriving Dimensions: inferred members completed in place
-               (same surrogate key and version, no new Type 2 version) */
-            (SELECT
-            {%- if config.selectDistinct %}
-            DISTINCT
-            {%- endif %}
-            {%- for col in source.columns if not col.isSurrogateKey %}
-                {%- if col.isSystemVersion or col.isSystemCreateDate or col.isSystemStartDate or col.isSystemEndDate %}
-                    "DIM"."{{ col.name }}"
-                {%- elif col.isSystemCurrentFlag %}
-                    'Y'
-                {%- elif col.name == lad.flagCol %}
-                    {{ lad.flagValue }}
-                {%- elif col.name in lad_keep %}
-                    "DIM"."{{ col.name }}"
-                {%- else %}
-                    {{ get_source_transform(col) }}
-                {%- endif %} AS "{{ col.name }}",
-            {%- endfor %}
-                'UPDATE_INFERRED_ROWS' AS "DML_OPERATION"
-            {{  get_clause(joinclause,'from')  }}
-            INNER JOIN {{ ref_no_link(node.location.name, node.name) }} "DIM" ON
-            {%- for col in source.columns if col.isBusinessKey -%}
-                {%- if not loop.first %}
-                    AND
-                {%- endif %}
-                {{ get_source_transform(col) }} = "DIM"."{{ col.name }}"
-            {%- endfor %}
-            WHERE "DIM"."{{ get_value_by_column_attribute("isSystemCurrentFlag") }}" = 'Y'
-              AND {{ lad.inferredCond }}
-            {{  get_clause(joinclause)  }}
-            {%- if config.groupByAll %}
-            GROUP BY ALL
-            {%- endif %}
-            {{ sortorder_by_colv() }}
-            )
-            {%- endif %}
             {%- if (config.deleteStrategy == "SOFT DELETE"
                     or config.deleteStrategy == "HARD DELETE")
                     and node.isMultisource == false %}
@@ -701,7 +704,7 @@ does not permit copying or modification for any other purpose.
                         {%- if config.lateArrivingDimensions and lad is defined and lad.keys | length > 0 and lad.errors | length == 0 %}
                           AND "DIM"."{{ get_value_by_column_attribute("isSurrogateKey") }}" NOT IN ({{ lad.keys | join(', ') }})
                         {%- endif %}
-                        {%- if lad_protect %}
+                        {%- if config.lateArrivingDimensions and lad is defined and lad.inferredCond != '' and lad.errors | length == 0 %}
                           AND NOT {{ lad.inferredCond }}
                         {%- endif %}
 
@@ -743,7 +746,7 @@ does not permit copying or modification for any other purpose.
               DISTINCT
               {%- endif %}
               {%- for col in source.columns if not col.isSurrogateKey %}
-                  {%- if col.isSystemVersion or col.isSystemCreateDate or col.isSystemStartDate or col.isSystemEndDate or col.name in lad_keep %}
+                  {%- if col.isSystemVersion or col.isSystemCreateDate or col.isSystemStartDate or col.isSystemEndDate %}
                       "DIM"."{{ col.name }}"
                   {%- elif col.isSystemCurrentFlag %}
                       'Y'
@@ -760,7 +763,7 @@ does not permit copying or modification for any other purpose.
                   {%- endif %}
                   {{ get_source_transform(col) }} = "DIM"."{{ col.name }}"
               {%- endfor %}
-              WHERE "DIM"."{{ get_value_by_column_attribute("isSystemCurrentFlag") }}" = 'Y'{% if lad_inplace %} AND NOT {{ lad.inferredCond }}{% endif %}
+              WHERE "DIM"."{{ get_value_by_column_attribute("isSystemCurrentFlag") }}" = 'Y'
               AND (
               {%- for col in source.columns if (col.isChangeTracking) -%}
                   {%- if not loop.first %}
@@ -805,8 +808,7 @@ does not permit copying or modification for any other purpose.
                                                       col.isSystemStartDate or
                                                       col.isSystemEndDate or
                                                       col.isSystemUpdateDate or
-                                                      col.isSystemCreateDate or
-                                                      col.name in lad_keep) -%}
+                                                      col.isSystemCreateDate) -%}
                   {%- if loop.first %}
                       AND (
                   {%- endif %}
@@ -872,13 +874,6 @@ does not permit copying or modification for any other purpose.
             "TGT"."{{ col.name }}" = "SRC"."{{ col.name }}"
         {%- endfor %}
         AND "TGT"."{{ get_value_by_column_attribute("isSystemVersion") }}" = "SRC"."{{ get_value_by_column_attribute("isSystemVersion") }}"
-        {%- if lad_inplace %}
-        WHEN MATCHED AND "SRC"."DML_OPERATION" = 'UPDATE_INFERRED_ROWS' THEN UPDATE SET
-        {%- for col in columns if not (col.isBusinessKey or col.isSurrogateKey or col.isSystemCreateDate or col.isSystemVersion or col.isSystemStartDate or col.name in lad_keep) %}
-            "TGT"."{{ col.name }}" = "SRC"."{{ col.name }}"
-            {%- if not loop.last %}, {%- endif %}
-        {%- endfor %}
-        {%- endif %}
 		{%- if config.deleteStrategy == "HARD DELETE" %}
 		    WHEN MATCHED AND SRC.DML_OPERATION = 'HARD_DELETE_ROWS'
             THEN DELETE
@@ -1410,7 +1405,7 @@ END
                             {%- if config.lateArrivingDimensions and lad is defined and lad.keys | length > 0 and lad.errors | length == 0 %}
                               AND "DIM"."{{ get_value_by_column_attribute("isSurrogateKey") }}" NOT IN ({{ lad.keys | join(', ') }})
                             {%- endif %}
-                            {%- if lad_protect %}
+                            {%- if config.lateArrivingDimensions and lad is defined and lad.inferredCond != '' and lad.errors | length == 0 %}
                               AND NOT {{ lad.inferredCond }}
                             {%- endif %}
                             {%- if config.deleteStrategy == "SOFT DELETE" %}

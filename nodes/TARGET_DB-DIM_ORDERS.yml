@@ -20,14 +20,6 @@ operation:
       - {}
     excludeMergeToggle: false
     groupByAll: false
-    inferredPreserveColumns:
-      items:
-      - preserveColumn:
-          columnCounter: 3b33308c-09dd-5f75-955b-e6c3efb5813d
-          stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
-      - preserveColumn:
-          columnCounter: 5ad894a6-86e8-5a6d-b936-b258c491d426
-          stepCounter: 25437847-cf53-5e44-849d-7d31da9bdb2b
     insertStrategy: UNION ALL
     insertZeroKey: true
     insertZeroKeyAdvanced: false

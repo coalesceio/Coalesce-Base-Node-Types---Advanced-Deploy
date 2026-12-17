@@ -25,9 +25,6 @@ operation:
           stepCounter: 19ae1c35-6cf3-596a-bdda-b040016d7c9b
     excludeMergeToggle: true
     groupByAll: false
-    inferredPreserveColumns:
-      items:
-      - {}
     insertStrategy: UNION ALL
     insertZeroKey: true
     insertZeroKeyAdvanced: false
