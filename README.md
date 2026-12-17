@@ -791,17 +791,25 @@ When the **Late Arriving Dimensions** toggle in **Options** is enabled, the Fact
 One stage, **Insert Inferred Members: &lt;DIMENSION&gt;**, runs per dimension, after **Pre-SQL** and before the fact is merged or inserted. It runs this statement:
 
 ```sql
-INSERT INTO <dimension> (<KEY and VALUE columns> [, audit columns] [, system columns])
-SELECT DISTINCT <KEY expressions>, <VALUE expressions> [, audit values] [, system values]
-FROM <fact source FROM / JOINs>
-LEFT JOIN <dimension> "LAD_D" ON <KEY expression> = "LAD_D".<KEY column> AND ...
-WHERE "LAD_D".<first KEY column> IS NULL
-  AND <KEY expressions> IS NOT NULL
-  AND <FILTER predicates>
-  <fact source WHERE clause>
+MERGE INTO <dimension> "LAD_T"
+USING (
+    SELECT * FROM (
+        SELECT DISTINCT <KEY expressions>, <VALUE expressions> [, audit values] [, system values]
+        FROM <fact source FROM / JOINs>
+        LEFT JOIN <dimension> "LAD_D" ON <KEY expression> = "LAD_D".<KEY column> AND ...
+        WHERE "LAD_D".<first KEY column> IS NULL
+          AND <KEY expressions> IS NOT NULL
+          AND <FILTER predicates>
+          <fact source WHERE clause>
+    ) "LAD_U"
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY <KEY columns> ORDER BY <KEY columns>) = 1
+) "LAD_S"
+ON "LAD_T".<KEY column> = "LAD_S".<KEY column> AND ...
+WHEN NOT MATCHED THEN INSERT (<KEY and VALUE columns> [, audit columns] [, system columns])
+VALUES ("LAD_S".<columns>)
 ```
 
-For multi source nodes, one SELECT per source is combined with UNION.
+For multi source nodes, one SELECT per source is combined with UNION inside `"LAD_U"`. The `QUALIFY` keeps one placeholder per business key, and the `ON` clause checks the dimension again inside the write itself.
 
 #### Late Arriving Dimension Options
 
@@ -845,15 +853,23 @@ This mapping:
 with audit and system columns off, generates:
 
 ```sql
-INSERT INTO "DB"."CURATED_DEFAULT"."DIM_PLAN" ("PLAN_ID", "PLAN_DELETED_DATE", "PLAN_TEXT")
-SELECT DISTINCT "SRC"."PLAN_ID", '9999-12-31', 'N/A'
-FROM "DB"."TRANSFORM_DEFAULT"."SRC" "SRC"
-LEFT JOIN "DB"."CURATED_DEFAULT"."DIM_PLAN" "LAD_D"
-  ON "SRC"."PLAN_ID" = "LAD_D"."PLAN_ID"
-WHERE "LAD_D"."PLAN_ID" IS NULL
-  AND "SRC"."PLAN_ID" IS NOT NULL
-  AND ("SRC"."PLANT_CODE" IN ('1000', '2000'))
-  AND ("SRC"."NETWORK_ASSET_ID" <> 'N/A')
+MERGE INTO "DB"."CURATED_DEFAULT"."DIM_PLAN" "LAD_T"
+USING (
+    SELECT * FROM (
+        SELECT DISTINCT "SRC"."PLAN_ID" AS "PLAN_ID", '9999-12-31' AS "PLAN_DELETED_DATE", 'N/A' AS "PLAN_TEXT"
+        FROM "DB"."TRANSFORM_DEFAULT"."SRC" "SRC"
+        LEFT JOIN "DB"."CURATED_DEFAULT"."DIM_PLAN" "LAD_D"
+          ON "SRC"."PLAN_ID" = "LAD_D"."PLAN_ID"
+        WHERE "LAD_D"."PLAN_ID" IS NULL
+          AND "SRC"."PLAN_ID" IS NOT NULL
+          AND ("SRC"."PLANT_CODE" IN ('1000', '2000'))
+          AND ("SRC"."NETWORK_ASSET_ID" <> 'N/A')
+    ) "LAD_U"
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY "PLAN_ID" ORDER BY "PLAN_ID") = 1
+) "LAD_S"
+ON "LAD_T"."PLAN_ID" = "LAD_S"."PLAN_ID"
+WHEN NOT MATCHED THEN INSERT ("PLAN_ID", "PLAN_DELETED_DATE", "PLAN_TEXT")
+VALUES ("LAD_S"."PLAN_ID", "LAD_S"."PLAN_DELETED_DATE", "LAD_S"."PLAN_TEXT")
 ```
 
 Keys that already exist in the dimension, including an `N/A` member inserted beforehand, are not inserted again.
@@ -861,9 +877,9 @@ Keys that already exist in the dimension, including an `N/A` member inserted bef
 **Requirements**
 
 * The KEY and VALUE columns and, if enabled, the audit and system columns must exist in the dimension.
-* Map the same KEY columns for every fact that infers into a dimension, and give each key a single VALUE per run: `SELECT DISTINCT` inserts one row per distinct combination of all mapped values.
+* Map the same KEY columns for every fact that infers into a dimension. If a VALUE expression gives different values for the same key (for example a fact column), one placeholder is still inserted per key, with the values of an arbitrary fact row.
 * The dimension must be loaded before the fact (normally the case when the fact looks up the dimension's surrogate key).
-* Run facts that infer into the same dimension one after another, not in parallel, so that the same key is not inserted twice.
+* Facts that infer into the same dimension should run one after another until parallel runs have been tested. Snowflake serializes MERGE statements on the same table, but a statement reads the data committed when it started, so two facts started at the same moment may still insert the same key twice.
 
 > 📘 **Dimension side**
 >

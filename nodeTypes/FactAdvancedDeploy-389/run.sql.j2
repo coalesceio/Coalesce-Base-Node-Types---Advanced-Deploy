@@ -155,8 +155,48 @@ does not permit copying or modification for any other purpose.
         {%- set extra_cols = extra.cols | rejectattr(0, 'in', m.names) | list -%}
 
         {{ stage('Insert Inferred Members: ' ~ dim_node) }}
-        INSERT INTO {{ ref_no_link(dim_loc, dim_node) }}
-        (
+        MERGE INTO {{ ref_no_link(dim_loc, dim_node) }} "LAD_T"
+        USING (
+            SELECT *
+            FROM (
+            {%- for source in sources %}
+                (
+                SELECT DISTINCT
+                {%- for c in m.cols %}
+                    {{ inferred_source_expr(source, c.expr) }} AS "{{ c.col }}"{{ ',' if not loop.last or extra_cols }}
+                {%- endfor %}
+                {%- for c in extra_cols %}
+                    {{ c[1] }} AS "{{ c[0] }}"{{ ',' if not loop.last }}
+                {%- endfor %}
+                {{ get_clause(source.join, 'from') }}
+                LEFT JOIN {{ ref_no_link(dim_loc, dim_node) }} "LAD_D"
+                    ON
+                {%- for k in m.keys %}
+                    {{ 'AND ' if not loop.first }}{{ inferred_source_expr(source, k.expr) }} = "LAD_D"."{{ k.col }}"
+                {%- endfor %}
+                WHERE "LAD_D"."{{ m.keys[0].col }}" IS NULL
+                {%- for k in m.keys %}
+                    AND {{ inferred_source_expr(source, k.expr) }} IS NOT NULL
+                {%- endfor %}
+                {%- for f in m.filters %}
+                    AND ({{ f }})
+                {%- endfor %}
+                {{ get_clause(source.join) }}
+                )
+                {%- if not loop.last %}
+                UNION
+                {%- endif %}
+            {%- endfor %}
+            ) "LAD_U"
+            /* One placeholder per business key, even if the VALUE expressions differ between fact rows */
+            QUALIFY ROW_NUMBER() OVER (PARTITION BY {% for k in m.keys %}"{{ k.col }}"{{ ', ' if not loop.last }}{% endfor %}
+                                       ORDER BY {% for k in m.keys %}"{{ k.col }}"{{ ', ' if not loop.last }}{% endfor %}) = 1
+        ) "LAD_S"
+        ON
+        {%- for k in m.keys %}
+            {{ 'AND ' if not loop.first }}"LAD_T"."{{ k.col }}" = "LAD_S"."{{ k.col }}"
+        {%- endfor %}
+        WHEN NOT MATCHED THEN INSERT (
         {%- for c in m.cols %}
             "{{ c.col }}"{{ ',' if not loop.last or extra_cols }}
         {%- endfor %}
@@ -164,34 +204,14 @@ does not permit copying or modification for any other purpose.
             "{{ c[0] }}"{{ ',' if not loop.last }}
         {%- endfor %}
         )
-        {%- for source in sources %}
-        (
-            SELECT DISTINCT
-            {%- for c in m.cols %}
-                {{ inferred_source_expr(source, c.expr) }}{{ ',' if not loop.last or extra_cols }}
-            {%- endfor %}
-            {%- for c in extra_cols %}
-                {{ c[1] }}{{ ',' if not loop.last }}
-            {%- endfor %}
-            {{ get_clause(source.join, 'from') }}
-            LEFT JOIN {{ ref_no_link(dim_loc, dim_node) }} "LAD_D"
-                ON
-            {%- for k in m.keys %}
-                {{ 'AND ' if not loop.first }}{{ inferred_source_expr(source, k.expr) }} = "LAD_D"."{{ k.col }}"
-            {%- endfor %}
-            WHERE "LAD_D"."{{ m.keys[0].col }}" IS NULL
-            {%- for k in m.keys %}
-                AND {{ inferred_source_expr(source, k.expr) }} IS NOT NULL
-            {%- endfor %}
-            {%- for f in m.filters %}
-                AND ({{ f }})
-            {%- endfor %}
-            {{ get_clause(source.join) }}
-        )
-            {%- if not loop.last %}
-        UNION
-            {%- endif %}
+        VALUES (
+        {%- for c in m.cols %}
+            "LAD_S"."{{ c.col }}"{{ ',' if not loop.last or extra_cols }}
         {%- endfor %}
+        {%- for c in extra_cols %}
+            "LAD_S"."{{ c[0] }}"{{ ',' if not loop.last }}
+        {%- endfor %}
+        )
 
     {% endfor %}
 
